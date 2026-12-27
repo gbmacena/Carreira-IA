@@ -5,6 +5,9 @@ interface AnalysisFailure {
   original?: string;
 }
 
+/** Caminho de arquivo ou nome de variável de ambiente: não interessa a quem lê. */
+const INTERNAL_DETAIL = /\/[\w.-]+\/|[A-Z]+_[A-Z_]+/;
+
 /**
  * Explica a falha gravada pelo worker (formatErrorMessage em
  * backend/src/analysis/analysis.processor.ts). A ordem importa: a mensagem de
@@ -67,7 +70,9 @@ export const describeFailure = (
     details:
       "Algo deu errado durante a leitura. Envie o currículo de novo. Se repetir, tente mais tarde.",
     original:
-      message && !message.startsWith("Erro ao processar análise")
+      message &&
+      !message.startsWith("Erro ao processar análise") &&
+      !INTERNAL_DETAIL.test(message)
         ? message.slice(0, 200)
         : undefined,
   };
