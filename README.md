@@ -11,11 +11,11 @@ Sistema inteligente para análise automatizada de currículos utilizando IA, des
 Veja abaixo algumas telas da aplicação:
 
 <p align="center">
-   <img src="previews/landing-page.png" alt="Landing Page" width="700" />
+   <img src="previews/landing-page.png" alt="Página inicial, com uma frase de currículo riscada e a versão melhor ao lado" width="700" />
    <br/>
-   <img src="previews/dashboard.png" alt="Dashboard" width="700" />
+   <img src="previews/dashboard.png" alt="Painel com o envio do currículo e a lista de análises" width="700" />
    <br/>
-   <img src="previews/score.png" alt="Detalhe de Score" width="700" />
+   <img src="previews/score.png" alt="Resultado da análise, com a nota geral e a nota de cada critério" width="700" />
 </p>
 
 ---
