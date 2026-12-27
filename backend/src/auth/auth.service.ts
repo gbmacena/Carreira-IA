@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -186,6 +187,8 @@ export class AuthService {
       {
         secret: process.env.JWT_REFRESH_SECRET,
         expiresIn: APP_CONFIG.JWT_REFRESH_EXPIRATION,
+        // Sem isto, dois tokens do mesmo segundo saem iguais, e o banco recusa.
+        jwtid: randomUUID(),
       },
     );
 

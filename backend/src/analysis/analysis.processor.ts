@@ -3,7 +3,10 @@ import { Job } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { AIService } from './ai.service';
 import { Logger } from '../shared/utils/logger.util';
-import { ANALYSIS_STATUS } from '../shared/config/constants.config';
+import {
+  ANALYSIS_STATUS,
+  VALIDATION_ERRORS,
+} from '../shared/config/constants.config';
 import {
   LOGGING_MESSAGES,
   formatLogMessage,
@@ -61,8 +64,8 @@ export class AnalysisProcessor extends WorkerHost {
           sectionFeedback: analysisResult.sectionFeedback || null,
           jobMatch: analysisResult.jobMatch || null,
           scores: analysisResult.scores || null,
-          overallScore: analysisResult.overallScore || null,
-          atsScore: analysisResult.atsScore || null,
+          overallScore: analysisResult.overallScore ?? null,
+          atsScore: analysisResult.atsScore ?? null,
           completedAt: new Date(),
         },
       });
@@ -80,21 +83,6 @@ export class AnalysisProcessor extends WorkerHost {
         error,
       );
 
-      if (errorMessage.includes('token') || errorMessage.includes('quota')) {
-        Logger.warn(
-          'AnalysisProcessor',
-          `Limite de análises atingido para analysisId: ${analysisId}`,
-        );
-      } else if (
-        errorMessage.includes('PDF') ||
-        errorMessage.includes('parse')
-      ) {
-        Logger.warn(
-          'AnalysisProcessor',
-          `Falha ao processar PDF para analysisId: ${analysisId}`,
-        );
-      }
-
       await this.prisma.analysis.update({
         where: { id: analysisId },
         data: {
@@ -107,65 +95,10 @@ export class AnalysisProcessor extends WorkerHost {
     }
   }
 
+  /** Só as mensagens escritas para a tela saem daqui; o resto fica no log. */
   private formatErrorMessage(message: string): string {
-    try {
-      const errorObj = JSON.parse(message);
-      if (errorObj.error) {
-        message = errorObj.error.message || errorObj.error.code || message;
-      }
-    } catch {}
-
-    if (
-      message.includes('Invalid API key') ||
-      message.includes('invalid_api_key') ||
-      message.includes('API key')
-    ) {
-      return 'Limite de análises com IA atingido (free tier). As APIs resetam automaticamente às 00h. Tente novamente amanhã!';
-    }
-
-    if (
-      message.includes('token') ||
-      message.includes('quota') ||
-      message.includes('rate_limit') ||
-      message.includes('429')
-    ) {
-      return 'Limite de análises atingido. Tente novamente mais tarde.';
-    }
-
-    if (
-      message.includes('401') ||
-      message.includes('403') ||
-      message.includes('unauthorized') ||
-      message.includes('authentication')
-    ) {
-      return 'Erro de autenticação com serviço de IA. Tente novamente em alguns minutos.';
-    }
-
-    if (
-      message.includes('PDF') ||
-      message.includes('parse') ||
-      message.includes('extract')
-    ) {
-      return 'Erro ao processar o PDF. Verifique se o arquivo está corrompido ou é um PDF válido.';
-    }
-
-    if (
-      message.includes('timeout') ||
-      message.includes('network') ||
-      message.includes('ECONNREFUSED') ||
-      message.includes('ETIMEDOUT')
-    ) {
-      return 'Erro de conexão com serviço de IA. Tente novamente em alguns minutos.';
-    }
-
-    if (message.includes('currículo')) {
-      return message;
-    }
-
-    if (message.length > 150) {
-      return 'Erro ao processar análise. Tente novamente ou entre em contato com o suporte.';
-    }
-
-    return message;
+    return (Object.values(VALIDATION_ERRORS) as string[]).includes(message)
+      ? message
+      : 'Erro ao processar análise. Tente novamente.';
   }
 }

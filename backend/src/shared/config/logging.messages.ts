@@ -61,16 +61,12 @@ export const LOGGING_MESSAGES = {
   SCORE_CALCULATION:
     'Cálculo de pontuação para nível {level}: Formatação: {fmt}×{fmtw}={fmtr}, Clareza: {clr}×{clrw}={clrr}, Experiência: {exp}×{expw}={expr}, Habilidades: {hab}×{habw}={habr}, Impacto: {imp}×{impw}={impr}, Total: {total}',
 
-  // GroqApiService
-  GROQ_INITIALIZED: 'GroqApiService inicializado com chave de API',
-  GROQ_CALLING: 'Chamando API Groq',
-  GROQ_RESPONSE_RECEIVED: 'Resposta recebida com sucesso',
-  GROQ_ERROR_CALL: 'Falha na chamada da API',
-  GROQ_RESPONSE_PARSED: 'Resposta analisada com sucesso',
-  GROQ_ERROR_PARSE: 'Erro ao analisar resposta',
-  GROQ_REQUEST_CREATING: 'Criando requisição de conclusão Groq',
-  GROQ_RESPONSE_SUCCESS: 'Resposta Groq recebida com sucesso',
-  GROQ_ERROR: 'Erro ao chamar API Groq',
+  // GeminiService
+  GEMINI_INITIALIZED: 'GeminiService inicializado com chave de API',
+  GEMINI_CALLING: 'Chamando a API do Gemini',
+  GEMINI_ERROR_CALL: 'Falha na chamada da API',
+  GEMINI_RESPONSE_PARSED: 'Resposta analisada com sucesso',
+  GEMINI_ERROR_PARSE: 'Resposta da IA fora do formato',
 } as const;
 
 export type LoggingMessage =

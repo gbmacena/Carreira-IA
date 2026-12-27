@@ -1,11 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Atrás de um proxy, diz quantos existem até a API. Sem isso, todo mundo
+  // teria o IP do proxy e dividiria o mesmo limite de tentativas de login.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0);
 
   app.useGlobalPipes(
     new ValidationPipe({

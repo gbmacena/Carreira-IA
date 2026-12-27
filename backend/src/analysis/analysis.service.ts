@@ -23,7 +23,8 @@ export class AnalysisService {
       const analysis = await this.findAnalysisByIdAndUser(analysisId, userId);
 
       Logger.info('AnalysisService', LOGGING_MESSAGES.ANALYSIS_RETRIEVED);
-      return analysis;
+      // O caminho do arquivo no servidor não interessa a quem usa a API.
+      return { ...analysis, filePath: undefined };
     } catch (error) {
       ErrorHandler.handleError(error, 'AnalysisService.getAnalysis');
     }

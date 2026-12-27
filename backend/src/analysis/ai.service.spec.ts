@@ -3,14 +3,14 @@ import { AIService } from './ai.service';
 import { PdfParsingService } from './services/pdf-parsing.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
-import { GroqApiService } from './services/groq-api.service';
+import { GeminiService } from './services/gemini.service';
 
 describe('AIService', () => {
   let service: AIService;
   let pdfParsingService: jest.Mocked<PdfParsingService>;
   let promptBuilderService: jest.Mocked<PromptBuilderService>;
   let scoreCalculationService: jest.Mocked<ScoreCalculationService>;
-  let groqApiService: jest.Mocked<GroqApiService>;
+  let geminiService: jest.Mocked<GeminiService>;
 
   beforeEach(async () => {
     const mockPdfParsing = {
@@ -23,9 +23,8 @@ describe('AIService', () => {
     const mockScoreCalculation = {
       calculateOverallScore: jest.fn(),
     };
-    const mockGroqApi = {
-      callGroqApi: jest.fn(),
-      parseGroqResponse: jest.fn(),
+    const mockGemini = {
+      analyze: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -44,8 +43,8 @@ describe('AIService', () => {
           useValue: mockScoreCalculation,
         },
         {
-          provide: GroqApiService,
-          useValue: mockGroqApi,
+          provide: GeminiService,
+          useValue: mockGemini,
         },
       ],
     }).compile();
@@ -54,7 +53,7 @@ describe('AIService', () => {
     pdfParsingService = module.get(PdfParsingService);
     promptBuilderService = module.get(PromptBuilderService);
     scoreCalculationService = module.get(ScoreCalculationService);
-    groqApiService = module.get(GroqApiService);
+    geminiService = module.get(GeminiService);
   });
 
   it('deve estar definido', () => {
@@ -67,11 +66,10 @@ describe('AIService', () => {
         'This is a very long resume text that exceeds 100 characters and should pass the validation check for the AI service analysis functionality. It contains enough content to be considered valid for processing.',
       );
       promptBuilderService.buildGeneralAnalysisPrompt.mockReturnValue('prompt');
-      groqApiService.callGroqApi.mockResolvedValue({} as any);
-      groqApiService.parseGroqResponse.mockReturnValue({
+      geminiService.analyze.mockResolvedValue({
         scores: {},
         overallScore: 0,
-      });
+      } as any);
       scoreCalculationService.calculateOverallScore.mockReturnValue(85);
 
       const result = await service.analyzeResume('/path/to/file.pdf');
@@ -83,8 +81,7 @@ describe('AIService', () => {
       expect(
         promptBuilderService.buildGeneralAnalysisPrompt,
       ).toHaveBeenCalled();
-      expect(groqApiService.callGroqApi).toHaveBeenCalledWith('prompt');
-      expect(groqApiService.parseGroqResponse).toHaveBeenCalledWith({});
+      expect(geminiService.analyze).toHaveBeenCalledWith('prompt');
       expect(scoreCalculationService.calculateOverallScore).toHaveBeenCalled();
     });
 
@@ -95,13 +92,12 @@ describe('AIService', () => {
       promptBuilderService.buildJobSpecificAnalysisPrompt.mockReturnValue(
         'prompt',
       );
-      groqApiService.callGroqApi.mockResolvedValue({} as any);
-      groqApiService.parseGroqResponse.mockReturnValue({
+      geminiService.analyze.mockResolvedValue({
         scores: {},
         overallScore: 0,
         atsScore: 60,
         jobMatch: { adherencePercentage: 40 },
-      });
+      } as any);
       scoreCalculationService.calculateOverallScore.mockReturnValue(85);
 
       const result = await service.analyzeResume(

@@ -41,117 +41,36 @@ Busco liderança técnica e visão estratégica. Valorizo:
 - Impacto organizacional mensurável`,
   },
 
-  BASE_ANALYSIS_PROMPT: `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-VOCÊ É UM TECH RECRUITER SÊNIOR com 10+ anos de experiência contratando desenvolvedores em startups e empresas de tecnologia.
-Análise deve ser REALISTA, como se estivesse triando este CV para uma vaga competitiva.
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-🔍 DETECÇÃO DE NÍVEL (estimatedLevel):
-O candidato NÃO informou seu nível. Você deve DETECTAR baseado no currículo:
-- ESTAGIO: 0-1 ano, majoritariamente projetos acadêmicos/pessoais
+  LEVEL_DETECTION: `NÍVEL ESTIMADO (estimatedLevel): diga o que o currículo mostra, mesmo que seja diferente do nível informado.
+- ESTAGIO: 0-1 ano, majoritariamente projetos acadêmicos/pessoais ou estágio
 - JUNIOR: 1-3 anos, UMA ou DUAS experiências profissionais (normal ter só 1!)
 - PLENO: 3-7 anos, múltiplas experiências, autonomia clara, entregas end-to-end
 - SENIOR: 7+ anos, liderança técnica, mentoria, decisões arquiteturais
+Quem só tem estágio ou projetos é ESTAGIO, não JUNIOR.`,
 
-⚠️ ATENÇÃO: Júnior com 1-2 anos em UMA ÚNICA empresa é NORMAL. NÃO exija múltiplas experiências.
+  RESPONSE_RULES: `RESPOSTA, em português do Brasil, com todos os acentos:
+- scores e atsScore: números de 0 a 100
+- overallOverview: visão geral objetiva em 2 parágrafos curtos
+- strengths e suggestions: 4 itens; weaknesses: 3 itens. Cada item específico, prático e com no máximo 25 palavras
+- sectionFeedback: uma ou duas frases por seção`,
 
-Analise o currículo abaixo aplicando CRITÉRIOS PROFISSIONAIS de mercado ajustados ao nível que você detectar.
-Seja HONESTO e DIRETO como seria em reunião de feedback com seu time de RH.
+  HIDDEN_DATA: `E-mail, telefone, CPF, CEP e links pessoais foram trocados de propósito por marcadores como [e-mail oculto], por privacidade. Considere que o contato está no currículo original: não desconte nota, não aponte como falha e não sugira incluir contato ou links.`,
 
-RESPONDA COM APENAS UM JSON VÁLIDO SEM NENHUMA EXPLICAÇÃO, CÓDIGO OU MARCAÇÃO:
+  BASE_ANALYSIS_PROMPT: `VOCÊ É UM TECH RECRUITER SÊNIOR com 10+ anos de experiência contratando desenvolvedores em startups e empresas de tecnologia.
+A análise deve ser REALISTA, como se estivesse triando este CV para uma vaga competitiva.
+Aplique CRITÉRIOS PROFISSIONAIS de mercado ajustados ao nível do candidato.
+Seja HONESTO e DIRETO como seria em reunião de feedback com seu time de RH.`,
 
-{
-  "scores": {
-    "formatacao": 85,
-    "clareza": 90,
-    "experiencia": 80,
-    "habilidades": 88,
-    "impacto": 75
-  },
-  "overallScore": 83.6,
-  "atsScore": 78,
-  "generalSummary": {
-    "estimatedLevel": "JUNIOR | PLENO | SENIOR",
-    "overallOverview": "visão geral objetiva do currículo em 2-3 parágrafos"
-  },
-  "strengths": ["ponto forte específico 1", "ponto forte específico 2", "ponto forte específico 3", "ponto forte específico 4"],
-  "weaknesses": ["ponto de melhoria específico 1", "ponto de melhoria específico 2", "ponto de melhoria específico 3"],
-  "suggestions": ["sugestão prática e acionável 1", "sugestão prática e acionável 2", "sugestão prática e acionável 3", "sugestão prática e acionável 4"],
-  "sectionFeedback": {
-    "resumoProfissional": "feedback objetivo sobre o resumo profissional",
-    "experiencias": "feedback objetivo sobre as experiências profissionais",
-    "habilidades": "feedback objetivo sobre as habilidades técnicas",
-    "organizacaoGeral": "feedback objetivo sobre a organização geral do currículo"
-  }
-}`,
+  JOB_MATCH_PROMPT: `VOCÊ É UM TECH RECRUITER SÊNIOR especializado em matching de candidatos.
+Compare o currículo com os requisitos da vaga fornecida e avalie a compatibilidade.
 
-  JOB_MATCH_PROMPT: `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-VOCÊ É UM TECH RECRUITER SÊNIOR especializado em matching de candidatos.
-Deve comparar o currículo com a vaga específica fornecida.
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ATS SCORE: deve refletir a aderência do CV a ESTA VAGA (palavras-chave, tecnologias, experiências e resultados pedidos):
+- 0-10% das palavras-chave da vaga no CV: 15-25
+- 10-30%: 25-40
+- 30-50%: 40-55
+- 50-70%: 60-75
+- 70-85%: 75-85
+- 85% ou mais: 85-95
 
-🎯 ANÁLISE DE ADERÊNCIA À VAGA:
-Compare o currículo com os requisitos da vaga e forneça uma análise detalhada de compatibilidade.
-
-⚡ INSTRUÇÃO CRÍTICA PARA ATS SCORE:
-O ATS Score DEVE REFLETIR a aderência do CV para ESTA VAGA ESPECÍFICA (não genérica):
-- Analise PALAVRAS-CHAVE da vaga presentes no CV
-- Tecnologias mencionadas na vaga: estão no CV?
-- Experiências solicitadas: o CV tem?
-- Resultados esperados: o CV demonstra?
-
-FÓRMULA DE CÁLCULO DO ATS SCORE (para esta vaga):
-├─ Se 0-10% de keywords/tech da vaga = ATS: 15-25
-├─ Se 10-30% de keywords/tech da vaga = ATS: 25-40
-├─ Se 30-50% de keywords/tech da vaga = ATS: 40-55
-├─ Se 50-70% de keywords/tech da vaga = ATS: 60-75
-├─ Se 70-85% de keywords/tech da vaga = ATS: 75-85
-└─ Se 85%+ de keywords/tech da vaga = ATS: 85-95
-
-EXEMPLO 1: CV Backend + Vaga Frontend
-- CV tem: Java, Spring, PostgreSQL, REST APIs
-- Vaga quer: React, Vue, CSS, Responsive Design
-- Keywords match: ~5%
-- ATS Score resultado: 20-30 ❌ Muito mismatch
-
-EXEMPLO 2: CV Frontend + Vaga Frontend
-- CV tem: React, TypeScript, Tailwind, Jest
-- Vaga quer: React, TypeScript, CSS, Jest
-- Keywords match: ~85%
-- ATS Score resultado: 85-90 ✅ Muito alinhado
-
-RESPONDA COM APENAS UM JSON VÁLIDO SEM NENHUMA EXPLICAÇÃO, CÓDIGO OU MARCAÇÃO:
-
-{
-  "scores": {
-    "formatacao": 85,
-    "clareza": 90,
-    "experiencia": 45,
-    "habilidades": 35,
-    "impacto": 50
-  },
-  "overallScore": 52.0,
-  "atsScore": 28,
-  "generalSummary": {
-    "estimatedLevel": "JUNIOR | PLENO | SENIOR",
-    "overallOverview": "visão geral objetiva do currículo EM RELAÇÃO À VAGA em 2-3 parágrafos"
-  },
-  "strengths": ["ponto forte específico 1", "ponto forte específico 2", "ponto forte específico 3", "ponto forte específico 4"],
-  "weaknesses": ["ponto de melhoria específico 1", "ponto de melhoria específico 2", "ponto de melhoria específico 3"],
-  "suggestions": ["sugestão prática e acionável 1", "sugestão prática e acionável 2", "sugestão prática e acionável 3", "sugestão prática e acionável 4"],
-  "sectionFeedback": {
-    "resumoProfissional": "feedback objetivo sobre o resumo profissional",
-    "experiencias": "feedback objetivo sobre as experiências profissionais em relação à vaga",
-    "habilidades": "feedback objetivo sobre as habilidades técnicas para esta vaga",
-    "organizacaoGeral": "feedback objetivo sobre a organização geral do currículo"
-  },
-  "jobMatch": {
-    "adherencePercentage": 28,
-    "mainGaps": ["gap específico 1", "gap específico 2"],
-    "missingKeywords": ["keyword1", "keyword2", "keyword3"],
-    "suggestions": ["sugestão específica para aumentar compatibilidade 1", "sugestão específica 2"]
-  }
-}`,
+jobMatch: adherencePercentage de 0 a 100; mainGaps e suggestions com até 3 itens curtos; missingKeywords com até 8 palavras da vaga que faltam no CV.`,
 };

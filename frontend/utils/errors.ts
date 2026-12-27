@@ -41,6 +41,14 @@ export const describeFailure = (
     };
   }
 
+  if (/filtro de segurança/i.test(message)) {
+    return {
+      title: "A IA não aceitou este texto",
+      details:
+        "O filtro de segurança dela barrou a leitura. Revise o texto do currículo e da vaga e envie de novo.",
+    };
+  }
+
   if (/muito curto/i.test(message)) {
     return {
       title: "Quase não há texto neste PDF",

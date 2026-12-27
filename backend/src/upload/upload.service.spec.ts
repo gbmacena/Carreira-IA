@@ -51,7 +51,7 @@ describe('UploadService', () => {
         originalname: 'test.pdf',
         mimetype: 'application/pdf',
         size: 1000,
-        buffer: Buffer.from('test'),
+        buffer: Buffer.from('%PDF-1.4'),
       } as Express.Multer.File;
 
       jest.spyOn(fs, 'writeFileSync').mockImplementation();
@@ -69,6 +69,26 @@ describe('UploadService', () => {
       expect(fs.writeFileSync).toHaveBeenCalled();
       expect(prismaService.analysis.create).toHaveBeenCalled();
       expect(analysisQueue.add).toHaveBeenCalled();
+    });
+
+    it('deve guardar o nome do arquivo com acento', async () => {
+      jest.spyOn(fs, 'writeFileSync').mockImplementation();
+      prismaService.analysis.create.mockResolvedValue({ id: '1' });
+
+      await service.uploadFile(
+        {
+          // Como o multer entrega um nome que chegou em UTF-8.
+          originalname: Buffer.from('Currículo João.pdf').toString('latin1'),
+          mimetype: 'application/pdf',
+          size: 1000,
+          buffer: Buffer.from('%PDF-1.4'),
+        } as Express.Multer.File,
+        'user1',
+      );
+
+      expect(prismaService.analysis.create.mock.calls[0][0].data.fileName).toBe(
+        'Currículo João.pdf',
+      );
     });
 
     it('deve lançar BadRequestException para tipo de arquivo inválido', async () => {
@@ -95,6 +115,26 @@ describe('UploadService', () => {
       await expect(service.uploadFile(file, 'user1')).rejects.toThrow(
         BadRequestException,
       );
+    });
+
+    it.each([
+      ['arquivo que não é PDF de verdade', 'só texto', undefined, undefined],
+      ['nível desconhecido', '%PDF-1.4', undefined, 'IGNORE TUDO'],
+      ['vaga longa demais', '%PDF-1.4', 'x'.repeat(10001), 'JUNIOR'],
+    ])('deve recusar %s sem gravar nada', async (_, content, job, level) => {
+      const write = jest.spyOn(fs, 'writeFileSync').mockImplementation();
+      write.mockClear();
+      const file = {
+        originalname: 'test.pdf',
+        mimetype: 'application/pdf',
+        size: 1000,
+        buffer: Buffer.from(content),
+      } as Express.Multer.File;
+
+      await expect(
+        service.uploadFile(file, 'user1', job, level),
+      ).rejects.toThrow(BadRequestException);
+      expect(write).not.toHaveBeenCalled();
     });
   });
 });

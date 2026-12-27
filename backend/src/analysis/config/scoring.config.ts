@@ -38,3 +38,7 @@ export const SCORING_WEIGHTS: Record<string, LevelWeights> = {
 };
 
 export const DEFAULT_LEVEL = 'PLENO';
+
+export function getWeightsForLevel(candidateLevel?: string): LevelWeights {
+  return SCORING_WEIGHTS[candidateLevel] || SCORING_WEIGHTS[DEFAULT_LEVEL];
+}

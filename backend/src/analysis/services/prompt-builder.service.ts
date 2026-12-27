@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PROMPT_TEMPLATES } from '../config/prompts.config';
+import { LevelWeights, getWeightsForLevel } from '../config/scoring.config';
+import { GEMINI_CONFIG } from '../../shared/config/gemini.config';
 
 @Injectable()
 export class PromptBuilderService {
@@ -7,27 +9,16 @@ export class PromptBuilderService {
     resumeText: string,
     candidateLevel?: string,
   ): string {
-    const levelContext = candidateLevel
-      ? PROMPT_TEMPLATES.LEVEL_CONTEXTS[candidateLevel]
-      : '';
-
-    const basePrompt = PROMPT_TEMPLATES.BASE_ANALYSIS_PROMPT;
-
-    const promptWithLevel = candidateLevel
-      ? basePrompt.replace(
-          '🔍 DETECÇÃO DE NÍVEL (estimatedLevel):\nO candidato NÃO informou seu nível. Você deve DETECTAR baseado no currículo:',
-          `🔍 NÍVEL FORNECIDO: ${candidateLevel}\nO candidato informou seu nível profissional como ${candidateLevel}. Analise o currículo considerando este nível.`,
-        )
-      : basePrompt;
-
-    return `${levelContext}
-
-${promptWithLevel}
-
-CURRÍCULO PARA ANÁLISE:
-${resumeText}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+    return [
+      this.levelContext(candidateLevel),
+      PROMPT_TEMPLATES.BASE_ANALYSIS_PROMPT,
+      PROMPT_TEMPLATES.LEVEL_DETECTION,
+      PROMPT_TEMPLATES.HIDDEN_DATA,
+      PROMPT_TEMPLATES.RESPONSE_RULES,
+      `CURRÍCULO PARA ANÁLISE:\n${resumeText.slice(0, GEMINI_CONFIG.MAX_RESUME_CHARS)}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
   buildJobSpecificAnalysisPrompt(
@@ -35,98 +26,34 @@ ${resumeText}
     jobDescription: string,
     candidateLevel?: string,
   ): string {
-    return this.buildJobMatchAnalysisPrompt(
-      resumeText,
-      jobDescription,
-      candidateLevel,
-    );
+    return [
+      this.levelContext(candidateLevel),
+      PROMPT_TEMPLATES.JOB_MATCH_PROMPT,
+      this.criteria(candidateLevel),
+      PROMPT_TEMPLATES.LEVEL_DETECTION,
+      PROMPT_TEMPLATES.HIDDEN_DATA,
+      PROMPT_TEMPLATES.RESPONSE_RULES,
+      `DESCRIÇÃO DA VAGA:\n${jobDescription}`,
+      `CURRÍCULO DO CANDIDATO:\n${resumeText.slice(0, GEMINI_CONFIG.MAX_RESUME_CHARS)}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
-  buildJobMatchAnalysisPrompt(
-    resumeText: string,
-    jobDescription: string,
-    candidateLevel?: string,
-  ): string {
-    const levelContext = candidateLevel
-      ? PROMPT_TEMPLATES.LEVEL_CONTEXTS[candidateLevel]
-      : '';
-
-    return `${levelContext}
-
-${PROMPT_TEMPLATES.JOB_MATCH_PROMPT}
-
-━━━━━ CRITÉRIOS DE AVALIAÇÃO (escala 0-100) ━━━━━
-
-🎨 FORMATAÇÃO (${candidateLevel ? this.getWeightDescription(candidateLevel, 'formatacao') : '10%'}):
-- Layout profissional e organizado
-- Compatibilidade com sistemas ATS
-- Estrutura adequada para a área/vaga
-
-💬 CLAREZA (${candidateLevel ? this.getWeightDescription(candidateLevel, 'clareza') : '20%'}):
-- Alinhamento com linguagem da vaga
-- Clareza na comunicação de experiências relevantes
-- Facilidade de identificar match com requisitos
-
-💼 EXPERIÊNCIA PROFISSIONAL (${candidateLevel ? this.getWeightDescription(candidateLevel, 'experiencia') : '25%'}):
-- Match com experiências solicitadas na vaga
-- Nível de senioridade adequado
-- Experiências em contextos similares
-
-🔧 HABILIDADES TÉCNICAS (${candidateLevel ? this.getWeightDescription(candidateLevel, 'habilidades') : '20%'}):
-- Cobertura dos requisitos técnicos obrigatórios  
-- Presença dos requisitos desejáveis
-- Keywords relevantes presentes
-
-📈 IMPACTO E RESULTADOS (${candidateLevel ? this.getWeightDescription(candidateLevel, 'impacto') : '25%'}):
-- Resultados alinhados com expectativas da vaga
-- Experiências com impacto similar ao esperado
-- Potencial de entrega value para o contexto
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-DESCRIÇÃO DA VAGA:
-${jobDescription}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-CURRÍCULO DO CANDIDATO:
-${resumeText}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+  private levelContext(candidateLevel?: string): string {
+    return PROMPT_TEMPLATES.LEVEL_CONTEXTS[candidateLevel] ?? '';
   }
 
-  private getWeightDescription(level: string, criterion: string): string {
-    const weights = {
-      ESTAGIO: {
-        formatacao: '20%',
-        clareza: '25%',
-        experiencia: '5%',
-        habilidades: '30%',
-        impacto: '20%',
-      },
-      JUNIOR: {
-        formatacao: '12%',
-        clareza: '18%',
-        experiencia: '25%',
-        habilidades: '25%',
-        impacto: '20%',
-      },
-      PLENO: {
-        formatacao: '8%',
-        clareza: '12%',
-        experiencia: '35%',
-        habilidades: '15%',
-        impacto: '30%',
-      },
-      SENIOR: {
-        formatacao: '5%',
-        clareza: '10%',
-        experiencia: '45%',
-        habilidades: '10%',
-        impacto: '30%',
-      },
-    };
+  private criteria(candidateLevel?: string): string {
+    const weights = getWeightsForLevel(candidateLevel);
+    const weight = (criterion: keyof LevelWeights) =>
+      `${Math.round(weights[criterion] * 100)}%`;
 
-    return weights[level]?.[criterion] || '0%';
+    return `CRITÉRIOS DE AVALIAÇÃO (escala 0-100):
+- formatacao (${weight('formatacao')}): layout organizado, compatível com sistemas ATS
+- clareza (${weight('clareza')}): linguagem alinhada à vaga, fácil de ver o que atende aos requisitos
+- experiencia (${weight('experiencia')}): experiências e senioridade pedidas na vaga
+- habilidades (${weight('habilidades')}): cobertura dos requisitos técnicos obrigatórios e desejáveis
+- impacto (${weight('impacto')}): resultados próximos do que a vaga espera`;
   }
 }
