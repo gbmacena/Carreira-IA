@@ -6,7 +6,33 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { Sparkles, Target, Zap, BarChart3, Shield, Rocket } from "lucide-react";
+import { Topo } from "@/components/papel/Topo";
+import { Frase, NotaDaFrase } from "@/components/papel/Frase";
+import { FRASES } from "@/constants/frases";
+import { Logo } from "@/components/papel/Logo";
+import { FolhaExemplo } from "@/components/Inicial/FolhaExemplo";
+import { PesosPorNivel } from "@/components/Inicial/PesosPorNivel";
+import { ExemploVaga } from "@/components/Inicial/ExemploVaga";
+
+const ANTES_DE_ENVIAR = [
+  [
+    "O arquivo",
+    "PDF de até 5 MB com texto que dê para selecionar. Currículo escaneado ou salvo como imagem não pode ser lido.",
+  ],
+  [
+    "A espera",
+    "A análise entra numa fila e pode levar alguns minutos. Você pode fechar a página e voltar depois.",
+  ],
+  ["O limite", "Cada conta envia até 5 currículos a cada 24 horas."],
+  [
+    "Quem lê",
+    "Um modelo de inteligência artificial, não uma pessoa. Use os comentários como segunda opinião e confira antes de mudar o currículo.",
+  ],
+  [
+    "Seus dados",
+    "Cada análise só aparece na sua conta. Ao excluir uma análise, o PDF enviado também é apagado.",
+  ],
+];
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
@@ -25,105 +51,98 @@ export default function LandingPage() {
   if (user) {
     return <LoadingSpinner />;
   }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50">
-      {/* Hero Section */}
-      <div className="container mx-auto px-4 py-20">
-        <div className="text-center max-w-5xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-purple-100 rounded-full mb-8">
-            <Sparkles className="w-4 h-4 text-purple-600" />
-            <span className="text-sm font-medium text-purple-700">
-              Powered by Advanced AI
-            </span>
+    <>
+      <Topo>
+        <Link
+          href="/login"
+          className="inline-flex min-h-11 items-center px-2 font-bold underline hover:no-underline"
+        >
+          Entrar
+        </Link>
+      </Topo>
+
+      <main className="mx-auto max-w-[84rem] px-3 sm:px-8">
+        <section className="folha px-margem pb-10 pt-9 sm:pb-14 sm:pt-12">
+          <figure>
+            <div className="relative">
+              <p className="text-[length:var(--texto-manchete)] font-extrabold leading-[1.03] tracking-[-0.035em]">
+                <Frase frase={FRASES.inicial} animado />
+              </p>
+              <p className="caneta escreve mt-4 -rotate-2 text-[1.75rem] leading-[1.15] lg:absolute lg:-bottom-2.5 lg:right-0 lg:mt-0 lg:text-[clamp(1.375rem,0.2rem+2vw,1.95rem)]">
+                <NotaDaFrase frase={FRASES.inicial} />
+              </p>
+            </div>
+            {FRASES.inicial.legenda && (
+              <figcaption className="mt-5 text-[0.9375rem] text-lapis">
+                {FRASES.inicial.legenda}
+              </figcaption>
+            )}
+          </figure>
+
+          <div className="mt-9 grid gap-6 border-t pt-8 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
+            <div>
+              <h1 className="titulo-secao">
+                Veja o que reescrever, seção por seção.
+              </h1>
+              <p className="mt-3 max-w-[60ch]">
+                Envie o PDF e receba nota em cinco critérios, comentários e
+                sugestões do que mudar. Dá para comparar com uma vaga.
+              </p>
+            </div>
+            <Button asChild className="min-h-14 px-8 text-lg">
+              <Link href="/register">Criar conta e enviar</Link>
+            </Button>
           </div>
+        </section>
 
-          <h1 className="text-6xl md:text-7xl font-bold bg-gradient-to-r from-purple-600 via-violet-600 to-blue-600 bg-clip-text text-transparent mb-6 leading-tight">
-            CarreiraAI
-          </h1>
+        <section className="py-16 lg:py-24">
+          <div className="mb-8 grid gap-3 lg:grid-cols-2 lg:items-end lg:gap-16">
+            <h2 className="titulo-secao">Os comentários ficam na margem</h2>
+            <p className="max-w-[60ch]">
+              Exemplo com uma pessoa inventada. Na sua análise, os comentários
+              vêm por seção e o seu PDF continua como está.
+            </p>
+          </div>
+          <FolhaExemplo />
+        </section>
 
-          <p className="text-2xl md:text-3xl font-semibold text-gray-800 mb-4">
-            Transforme seu currículo com IA
-          </p>
+        <PesosPorNivel />
 
-          <p className="text-lg text-gray-600 mb-10 max-w-3xl mx-auto">
-            Análise profissional instantânea, feedback detalhado e insights
-            personalizados para você conquistar a vaga dos seus sonhos
-          </p>
+        <ExemploVaga />
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/register">
-              <Button
-                size="lg"
-                className="text-lg px-10 py-6 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-xl shadow-purple-200"
+        <section className="folha mb-16 px-margem py-12 lg:mb-24 lg:py-16">
+          <h2 className="titulo-secao">Antes de enviar</h2>
+          <dl className="mt-8">
+            {ANTES_DE_ENVIAR.map(([termo, texto]) => (
+              <div
+                key={termo}
+                className="grid gap-1 border-t py-5 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8"
               >
-                <Rocket className="w-5 h-5 mr-2" />
-                Começar Gratuitamente
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button
-                size="lg"
-                variant="outline"
-                className="text-lg px-10 py-6 border-2 border-purple-200 hover:border-purple-400 hover:bg-purple-50"
-              >
-                Fazer Login
-              </Button>
-            </Link>
-          </div>
-        </div>
+                <dt className="text-xl font-extrabold leading-snug">{termo}</dt>
+                <dd className="max-w-[65ch]">{texto}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button asChild className="mt-6 min-h-14 px-8 text-lg">
+            <Link href="/register">Criar conta e enviar</Link>
+          </Button>
+        </section>
+      </main>
 
-        {/* Features Grid */}
-        <div className="mt-28 grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 border border-purple-100 hover:-translate-y-2">
-            <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <Target className="w-7 h-7 text-white" />
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-gray-900">
-              Análise Precisa
-            </h3>
-            <p className="text-gray-600 leading-relaxed">
-              IA avançada analisa cada detalhe do seu currículo, identificando
-              pontos fortes e oportunidades de melhoria
-            </p>
-          </div>
-
-          <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 border border-blue-100 hover:-translate-y-2">
-            <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <Zap className="w-7 h-7 text-white" />
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-gray-900">
-              Feedback Instantâneo
-            </h3>
-            <p className="text-gray-600 leading-relaxed">
-              Resultados em segundos com recomendações práticas e acionáveis
-              para otimizar seu perfil profissional
-            </p>
-          </div>
-
-          <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 border border-violet-100 hover:-translate-y-2">
-            <div className="w-14 h-14 bg-gradient-to-br from-violet-500 to-violet-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <BarChart3 className="w-7 h-7 text-white" />
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-gray-900">
-              Match com Vagas
-            </h3>
-            <p className="text-gray-600 leading-relaxed">
-              Compare seu currículo com descrições de vagas reais e descubra seu
-              nível de compatibilidade
-            </p>
-          </div>
-        </div>
-
-        {/* Social Proof */}
-        <div className="mt-24 text-center">
-          <div className="inline-flex items-center gap-3 px-6 py-3 bg-white rounded-full shadow-lg border border-gray-100">
-            <Shield className="w-5 h-5 text-green-600" />
-            <span className="text-sm font-medium text-gray-700">
-              100% Seguro e Confidencial
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
+      <footer className="mx-auto flex max-w-[84rem] flex-wrap items-center justify-between gap-4 px-5 pb-10 sm:px-8">
+        <Logo />
+        <p className="text-[0.9375rem]">
+          Já tem conta?{" "}
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center font-bold underline hover:no-underline"
+          >
+            Entrar
+          </Link>
+        </p>
+      </footer>
+    </>
   );
 }

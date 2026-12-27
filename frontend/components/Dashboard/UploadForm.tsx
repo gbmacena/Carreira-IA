@@ -1,31 +1,42 @@
-import { Upload, FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ErroCaneta } from "@/components/papel/Caneta";
 import { CANDIDATE_LEVELS } from "@/constants";
 import { useFileUpload } from "@/hooks/useFileUpload";
+import { cn } from "@/lib/utils";
 
 interface UploadFormProps {
   onUploadSuccess: () => void;
 }
 
+const formatSize = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
 export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
+  const [sent, setSent] = useState(false);
+  const sentRef = useRef<HTMLParagraphElement>(null);
+
+  // O botão apaga ao limpar o formulário; o foco vai para a confirmação.
+  useEffect(() => {
+    if (sent) sentRef.current?.focus();
+  }, [sent]);
+
   const {
     formData,
     loading,
     error,
+    fileError,
     handleFileChange,
     updateFormData,
     submitUpload,
-  } = useFileUpload(onUploadSuccess);
+  } = useFileUpload(() => {
+    setSent(true);
+    onUploadSuccess();
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,113 +44,147 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    handleFileChange(file);
+    setSent(false);
+    handleFileChange(e.target.files?.[0] || null);
   };
 
   return (
-    <Card className="border-0 shadow-xl">
-      <CardHeader className="bg-gradient-to-r from-purple-50 to-blue-50 border-b">
-        <CardTitle className="flex items-center gap-2">
-          <Upload className="w-5 h-5 text-purple-600" />
-          Upload de Currículo
-        </CardTitle>
-        <CardDescription>
-          Envie seu currículo em PDF para análise com IA
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-sm flex items-center gap-2">
-              <span>⚠️</span>
-              {error}
-            </div>
-          )}
+    <section
+      aria-labelledby="titulo-envio"
+      className="folha px-6 py-8 sm:px-9 sm:py-10"
+    >
+      <h2
+        id="titulo-envio"
+        className="text-2xl font-extrabold leading-tight tracking-[-0.02em]"
+      >
+        Enviar currículo
+      </h2>
 
-          {/* File Input */}
-          <div className="space-y-2">
-            <Label htmlFor="file-upload" className="text-sm font-medium">
-              Arquivo PDF
-            </Label>
-            <div className="relative">
-              <Input
-                id="file-upload"
-                type="file"
-                accept=".pdf"
-                onChange={handleFileInputChange}
-                className="cursor-pointer h-11 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100"
-              />
-            </div>
-            {formData.file && (
-              <p className="text-sm text-gray-600 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-purple-600" />
-                {formData.file.name}
-              </p>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-7">
+        <div>
+          <Label htmlFor="file-upload">Arquivo em PDF</Label>
+          <div
+            className={cn(
+              "relative mt-2 flex min-h-32 flex-col justify-center rounded-[3px] border-2 px-5 py-4 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-[3px] focus-within:outline-tinta",
+              formData.file
+                ? "border-tinta"
+                : "border-dashed border-lapis hover:border-tinta",
             )}
-          </div>
-
-          {/* Candidate Level Select */}
-          <div className="space-y-2">
-            <Label htmlFor="candidateLevel" className="text-sm font-medium">
-              Seu Nível de Experiência *
-            </Label>
-            <select
-              id="candidateLevel"
-              value={formData.candidateLevel || ""}
-              onChange={(e) =>
-                updateFormData({ candidateLevel: e.target.value })
-              }
-              required
-              className="w-full h-11 px-3 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+          >
+            <span className="break-words text-lg font-bold leading-snug [overflow-wrap:anywhere]">
+              {formData.file
+                ? formData.file.name
+                : "Escolha ou solte o PDF"}
+            </span>
+            <span
+              id="file-upload-ajuda"
+              className="mt-1 text-[0.9375rem] leading-snug text-lapis"
             >
-              <option value="">-- Selecione seu nível --</option>
-              {CANDIDATE_LEVELS.map((level) => (
-                <option key={level.value} value={level.value}>
-                  {level.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Info text */}
-          <p className="text-xs text-gray-500">
-            Informar seu nível ajuda a IA a avaliar de forma mais justa -
-            júniors não serão penalizados por ter 1 ano de experiência
-          </p>
-
-          {/* Job Description */}
-          <div className="space-y-2">
-            <Label htmlFor="jobDescription" className="text-sm font-medium">
-              Descrição da Vaga (Opcional)
-            </Label>
-            <Textarea
-              id="jobDescription"
-              placeholder="Cole a descrição da vaga aqui para uma análise comparativa..."
-              value={formData.jobDescription}
-              onChange={(e) =>
-                updateFormData({ jobDescription: e.target.value })
+              {formData.file
+                ? `${formatSize(formData.file.size)}. Escolha outro para trocar.`
+                : "Até 5 MB, com texto selecionável. Escaneado não funciona."}
+            </span>
+            <input
+              id="file-upload"
+              type="file"
+              accept=".pdf"
+              onChange={handleFileInputChange}
+              aria-describedby={
+                fileError
+                  ? "file-upload-erro file-upload-ajuda"
+                  : "file-upload-ajuda"
               }
-              rows={5}
-              className="resize-none"
+              aria-invalid={fileError ? true : undefined}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
-            <p className="text-xs text-gray-500">
-              Adicionar uma descrição de vaga gera análise de compatibilidade e
-              score ATS
-            </p>
           </div>
+          {fileError && (
+            <ErroCaneta id="file-upload-erro" className="mt-2">
+              {fileError}
+            </ErroCaneta>
+          )}
+        </div>
 
-          {/* Submit Button */}
+        <fieldset>
+          <legend className="font-bold leading-snug">Seu nível hoje</legend>
+          <p className="mt-1 text-[0.9375rem] leading-snug text-lapis">
+            Define o peso de cada critério na nota.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-x-4">
+            {CANDIDATE_LEVELS.map((level) => (
+              <label
+                key={level.value}
+                className="flex min-h-11 cursor-pointer items-center gap-3"
+              >
+                <input
+                  type="radio"
+                  name="candidateLevel"
+                  value={level.value}
+                  required
+                  checked={formData.candidateLevel === level.value}
+                  onChange={(e) =>
+                    updateFormData({ candidateLevel: e.target.value })
+                  }
+                  className="h-5 w-5 shrink-0 accent-tinta"
+                />
+                {level.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div>
+          <Label htmlFor="jobDescription">Descrição da vaga (opcional)</Label>
+          <Textarea
+            id="jobDescription"
+            aria-describedby="jobDescription-ajuda"
+            value={formData.jobDescription}
+            onChange={(e) => updateFormData({ jobDescription: e.target.value })}
+            rows={5}
+            className="mt-2"
+          />
+          <p
+            id="jobDescription-ajuda"
+            className="mt-1.5 text-[0.9375rem] leading-snug text-lapis"
+          >
+            Cole o texto do anúncio para ver a aderência e as palavras que
+            faltam.
+          </p>
+        </div>
+
+        {error && <ErroCaneta>{error}</ErroCaneta>}
+
+        <div>
           <Button
             type="submit"
-            className="w-full h-11 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg"
+            className="w-full"
             disabled={loading || !formData.file}
+            aria-describedby={
+              !formData.file && !sent ? "envio-falta-pdf" : undefined
+            }
           >
-            <Upload className="w-4 h-4 mr-2" />
-            {loading ? "Enviando..." : "Enviar para Análise"}
+            {loading ? "Enviando..." : "Enviar para análise"}
           </Button>
-        </form>
-      </CardContent>
-    </Card>
+          {!formData.file && !sent && (
+            <p
+              id="envio-falta-pdf"
+              className="mt-3 text-[0.9375rem] leading-snug text-lapis"
+            >
+              Falta escolher o PDF para poder enviar.
+            </p>
+          )}
+          {sent && (
+            <p
+              ref={sentRef}
+              role="status"
+              tabIndex={-1}
+              className="mt-3 font-bold leading-snug"
+            >
+              Currículo enviado. Acompanhe na lista de análises.
+            </p>
+          )}
+        </div>
+      </form>
+    </section>
   );
 }

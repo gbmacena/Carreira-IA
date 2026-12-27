@@ -39,8 +39,3 @@ export interface AnalysisData {
   createdAt: string;
   completedAt: string | null;
 }
-
-export interface ScoreMessage {
-  text: string;
-  color: string;
-}

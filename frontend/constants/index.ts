@@ -11,22 +11,15 @@ export const ANALYSIS_STATUS = {
 } as const;
 
 export const CANDIDATE_LEVELS = [
-  { value: "ESTAGIO", label: "Estágio (primeira oportunidade)" },
+  { value: "ESTAGIO", label: "Estágio" },
   { value: "JUNIOR", label: "Júnior" },
   { value: "PLENO", label: "Pleno" },
   { value: "SENIOR", label: "Sênior" },
 ] as const;
 
-export const STATUS_COLORS = {
-  PENDING: "text-yellow-500",
-  PROCESSING: "text-blue-500 animate-spin",
-  COMPLETED: "text-green-500",
-  FAILED: "text-red-500",
-} as const;
-
 export const STATUS_LABELS = {
-  PENDING: "Pendente",
-  PROCESSING: "Processando",
-  COMPLETED: "Concluído",
-  FAILED: "Falhou",
+  PENDING: "Na fila",
+  PROCESSING: "Em leitura",
+  COMPLETED: "Concluída",
+  FAILED: "Não deu certo",
 } as const;

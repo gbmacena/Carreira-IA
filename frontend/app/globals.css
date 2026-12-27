@@ -2,58 +2,194 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Folha devolvida.
+  Preto é o que está impresso, vermelho é a caneta de quem corrige.
+  A caneta só aparece em nota, comentário, risco e erro: nunca em botão,
+  menu ou enfeite.
+*/
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 262.1 83.3% 57.8%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 220.9 39.3% 11%;
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%;
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 220.9 39.3% 11%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 262.1 83.3% 57.8%;
-    --radius: 0.75rem;
+    --mesa: #d3dce0;
+    --folha: #ffffff;
+    --folha-ativa: #eef2f4;
+    --veu: rgb(26 26 26 / 0.6);
+    --tinta: #1a1a1a;
+    --tinta-ativa: #3d4448;
+    --lapis: #4d565b;
+    --linha: #b4c0c6;
+    --caneta: #c4122f;
+
+    --texto-impresso: 1.0625rem;
+    --texto-caneta: 1.25rem;
+    --texto-secao: clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem);
+    --texto-manchete: clamp(
+      min(2.875rem, 12vw),
+      0.5rem + 6vw,
+      5.75rem
+    );
+
+    --margem: clamp(1.25rem, 0.4rem + 3.6vw, 4rem);
+    --coluna-margem: 21rem;
+    --sombra-folha: 0 1px 1px rgb(38 55 64 / 0.16),
+      0 10px 24px -12px rgb(38 55 64 / 0.32);
   }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+  * {
+    @apply border-linha;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-mesa font-impresso text-tinta antialiased;
+    font-size: var(--texto-impresso);
+    line-height: 1.6;
+    caret-color: var(--tinta);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--tinta);
+    color: var(--folha);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--tinta);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 0.08em;
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
+@layer components {
+  .folha {
+    background: var(--folha);
+    box-shadow: var(--sombra-folha);
   }
-  body {
-    @apply bg-background text-foreground;
+
+  .titulo-secao {
+    font-size: var(--texto-secao);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* Uma linha da folha: impresso à esquerda, comentário na margem. */
+  .linha-folha {
+    display: grid;
+    gap: 1rem;
+    padding: 2rem var(--margem);
+  }
+
+  @media (min-width: 1024px) {
+    .linha-folha {
+      grid-template-columns: minmax(0, 1fr) var(--coluna-margem);
+      gap: 0;
+      padding-block: 0;
+      padding-right: 0;
+    }
+
+    .linha-folha > * {
+      padding-block: 2.25rem;
+    }
+
+    .linha-folha > :first-child {
+      padding-right: var(--margem);
+    }
+
+    .linha-folha > :last-child:not(:first-child) {
+      border-left: 1px solid var(--linha);
+      padding-inline: 2rem;
+    }
+  }
+
+  .caneta {
+    font-family: var(--fonte-caneta), cursive;
+    font-size: var(--texto-caneta);
+    line-height: 1.4;
+    color: var(--caneta);
+  }
+
+  /* Cada palavra riscada leva um trecho do traço; os trechos se emendam. */
+  .risco-palavra {
+    position: relative;
+    display: inline-block;
+  }
+
+  .risco-traco {
+    position: absolute;
+    left: -0.06em;
+    top: 0.5em;
+    width: calc(100% + 0.4em);
+    height: 0.3em;
+    color: var(--caneta);
+    pointer-events: none;
+  }
+
+  .risco-palavra:last-child .risco-traco {
+    width: calc(100% + 0.16em);
+  }
+
+  .campo {
+    @apply block w-full rounded-[3px] border border-lapis bg-folha px-3.5 text-tinta;
+    font-size: 1rem;
+  }
+
+  .campo::placeholder {
+    color: var(--lapis);
+    opacity: 1;
+  }
+
+  .campo[aria-invalid="true"] {
+    border-color: var(--caneta);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .risco-animado .risco-traco {
+    animation: escrever 220ms calc(350ms + var(--i) * 130ms) linear backwards;
+  }
+
+  .escreve {
+    animation: escrever 600ms 1150ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  .traco-animado {
+    animation: escrever 600ms 150ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+
+  .lendo {
+    animation: ler 1.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes escrever {
+    from {
+      clip-path: inset(-20% 100% -20% 0);
+    }
+    to {
+      clip-path: inset(-20% -5% -20% 0);
+    }
+  }
+
+  @keyframes ler {
+    to {
+      transform: translateX(300%);
+    }
   }
 }
