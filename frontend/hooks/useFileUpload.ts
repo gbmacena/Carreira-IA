@@ -35,7 +35,7 @@ export function useFileUpload(onSuccess: () => void) {
 
   const submitUpload = async () => {
     if (!formData.file) {
-      setError("Por favor, selecione um arquivo PDF");
+      setError("Escolha um arquivo PDF");
       return;
     }
 
@@ -68,7 +68,7 @@ export function useFileUpload(onSuccess: () => void) {
       if (err.response?.data?.message) {
         errorMessage = err.response.data.message;
       } else if (err.response?.status === 413) {
-        errorMessage = "Arquivo muito grande. Máximo 10MB.";
+        errorMessage = "Arquivo muito grande. O máximo é 5 MB.";
       } else if (err.response?.status === 400) {
         errorMessage = "Arquivo inválido. Certifique-se que é um PDF válido.";
       } else if (err.response?.status === 503) {

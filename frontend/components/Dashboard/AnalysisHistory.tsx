@@ -1,192 +1,275 @@
+import { useState } from "react";
 import Link from "next/link";
-import { FileText, Trash2, AlertCircle } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Analysis } from "@/types";
 import { STATUS_LABELS } from "@/constants";
-import StatusIcon from "./StatusIcon";
-import { useState } from "react";
+import { formatDate, formatLevel } from "@/utils/format";
+import { Button } from "@/components/ui/button";
+import { Dialogo } from "@/components/ui/dialog";
+import { ErroCaneta, Riscado, Visto, Xis } from "@/components/papel/Caneta";
 
 interface AnalysisHistoryProps {
   analyses: Analysis[];
-  onDelete: (analysisId: string, e: React.MouseEvent) => Promise<void>;
+  loaded: boolean;
+  error: boolean;
+  onRetry: () => void;
+  onDelete: (analysisId: string) => Promise<void>;
 }
 
 export default function AnalysisHistory({
   analyses,
+  loaded,
+  error,
+  onRetry,
   onDelete,
 }: AnalysisHistoryProps) {
-  const handleDelete = async (analysisId: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!confirm("Tem certeza que deseja excluir esta análise?")) {
-      return;
-    }
-
-    await onDelete(analysisId, e);
-  };
+  const [toDelete, setToDelete] = useState<Analysis | null>(null);
+  const [failed, setFailed] = useState<Analysis | null>(null);
 
   return (
-    <Card className="border-0 shadow-xl">
-      <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 border-b">
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="w-5 h-5 text-blue-600" />
-          Histórico de Análises
-        </CardTitle>
-        <CardDescription>Suas análises anteriores e status</CardDescription>
-      </CardHeader>
-      <CardContent className="pt-6">
-        <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
-          {analyses.length === 0 ? (
-            <EmptyState />
-          ) : (
-            analyses.map((analysis) => (
-              <AnalysisCard
-                key={analysis.id}
-                analysis={analysis}
-                onDelete={handleDelete}
-              />
-            ))
-          )}
+    <section aria-labelledby="titulo-historico" className="folha">
+      <h2
+        id="titulo-historico"
+        className="border-b px-6 pb-5 pt-8 text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:px-9 sm:pt-10"
+      >
+        Suas análises
+      </h2>
+
+      {error && (
+        <div className="border-b px-6 py-6 sm:px-9">
+          <ErroCaneta>
+            {loaded
+              ? "A lista não atualizou. O que aparece aqui pode estar atrasado."
+              : "Não foi possível carregar suas análises."}
+          </ErroCaneta>
+          <p className="mt-2 max-w-[55ch]">
+            O servidor não respondeu como devia. Você ainda pode tentar enviar
+            um currículo.
+          </p>
+          <Button variant="outline" onClick={onRetry} className="mt-5">
+            Carregar de novo
+          </Button>
         </div>
-      </CardContent>
-    </Card>
+      )}
+
+      {!loaded && !error && (
+        <p role="status" className="px-6 py-10 text-lapis sm:px-9">
+          Buscando suas análises...
+        </p>
+      )}
+
+      {loaded && analyses.length === 0 && <EmptyState />}
+
+      {analyses.length > 0 && (
+        <ul>
+          {analyses.map((analysis) => (
+            <AnalysisRow
+              key={analysis.id}
+              analysis={analysis}
+              onAskDelete={() => setToDelete(analysis)}
+              onShowError={() => setFailed(analysis)}
+            />
+          ))}
+        </ul>
+      )}
+
+      <DeleteDialog
+        analysis={toDelete}
+        onClose={() => setToDelete(null)}
+        onDelete={onDelete}
+      />
+      <ErrorDialog analysis={failed} onClose={() => setFailed(null)} />
+    </section>
   );
 }
 
 function EmptyState() {
   return (
-    <div className="text-center py-12">
-      <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-      <p className="text-gray-500">Nenhuma análise ainda</p>
-      <p className="text-sm text-gray-400 mt-1">
-        Faça o upload do seu primeiro currículo
+    <div className="px-6 py-10 sm:px-9 sm:py-14">
+      <p className="text-[clamp(1.75rem,1rem+2.6vw,3.25rem)] font-extrabold leading-[1.08] tracking-[-0.025em]">
+        Objetivo:{" "}
+        <Riscado>crescer junto com a empresa.</Riscado>
+      </p>
+      <p className="caneta mt-5 max-w-[26ch] -rotate-2 text-[clamp(1.375rem,1.1rem+1vw,1.875rem)] leading-tight">
+        Todo mundo escreve isso. Vamos ver o seu?
+      </p>
+      <p className="mt-9 max-w-[52ch]">
+        Você ainda não enviou nenhum currículo. Escolha um PDF no formulário e a
+        análise aparece aqui quando ficar pronta.
       </p>
     </div>
   );
 }
 
-interface AnalysisCardProps {
+interface AnalysisRowProps {
   analysis: Analysis;
-  onDelete: (analysisId: string, e: React.MouseEvent) => Promise<void>;
+  onAskDelete: () => void;
+  onShowError: () => void;
 }
 
-function AnalysisCard({ analysis, onDelete }: AnalysisCardProps) {
-  const [showErrorAlert, setShowErrorAlert] = useState(false);
-
-  const isFailed = analysis.status === "FAILED";
-  const errorMessage = (analysis as any)?.errorMessage;
+function AnalysisRow({ analysis, onAskDelete, onShowError }: AnalysisRowProps) {
+  const { status } = analysis;
 
   return (
-    <>
-      <Link
-        href={`/dashboard/analysis/${analysis.id}`}
-        className={`block p-4 border-2 rounded-xl transition-all group ${
-          isFailed
-            ? "border-red-200 hover:border-red-300 hover:shadow-md bg-red-50"
-            : "border-gray-100 hover:border-purple-200 hover:shadow-md"
-        }`}
-      >
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <FileText
-                className={`w-4 h-4 ${isFailed ? "text-red-500" : "text-purple-500"}`}
-              />
-              <span
-                className={`font-semibold group-hover:transition-colors ${
-                  isFailed
-                    ? "text-red-700 group-hover:text-red-800"
-                    : "text-gray-900 group-hover:text-purple-600"
-                }`}
-              >
-                {analysis.fileName}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 text-sm">
-              <span
-                className={`flex items-center gap-1.5 px-2 py-1 rounded-full ${
-                  isFailed ? "bg-red-100" : "bg-gray-50"
-                }`}
-              >
-                <StatusIcon status={analysis.status} className="w-4 h-4" />
-                <span className={isFailed ? "text-red-700" : "text-gray-700"}>
-                  {STATUS_LABELS[analysis.status]}
-                </span>
-              </span>
-              {isFailed && errorMessage && (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowErrorAlert(true);
-                  }}
-                  className="flex items-center gap-1 px-2 py-1 rounded-full bg-red-200 hover:bg-red-300 transition-colors text-red-800 text-xs font-medium"
-                  title="Ver detalhes do erro"
-                >
-                  <AlertCircle className="w-3 h-3" />
-                  Ver erro
-                </button>
-              )}
-            </div>
-            <div className="text-xs text-gray-500 mt-2">
-              {new Date(analysis.createdAt).toLocaleString("pt-BR")}
-            </div>
-          </div>
+    <li className="group relative grid border-b last:border-b-0 focus-within:bg-folha-ativa hover:bg-folha-ativa md:grid-cols-[minmax(0,1fr)_13.5rem]">
+      <div className="px-6 pb-2 pt-5 sm:px-9 md:pb-5">
+        <Link
+          href={`/dashboard/analysis/${analysis.id}`}
+          className="font-bold leading-snug [overflow-wrap:anywhere] after:absolute after:inset-0 group-hover:underline"
+        >
+          {analysis.fileName}
+        </Link>
+        <p className="mt-1 text-[0.9375rem] text-lapis">
+          {formatDate(analysis.createdAt)}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 px-6 pb-3 sm:px-9 md:flex-col md:items-start md:justify-center md:border-l md:px-6 md:py-3">
+        <div>
+          {status === "COMPLETED" && (
+            <p className="caneta flex items-center gap-2 leading-tight">
+              <Visto />
+              <span className="sr-only">{STATUS_LABELS[status]}. </span>
+              {analysis.estimatedLevel
+                ? formatLevel(analysis.estimatedLevel)
+                : STATUS_LABELS[status]}
+            </p>
+          )}
+          {status === "FAILED" && (
+            <p className="caneta flex items-center gap-2 leading-tight">
+              <Xis />
+              {STATUS_LABELS[status]}
+            </p>
+          )}
+          {(status === "PENDING" || status === "PROCESSING") && (
+            <p className="text-lapis">{STATUS_LABELS[status]}...</p>
+          )}
+        </div>
+        <div className="relative z-10 -mx-2 flex">
+          {status === "FAILED" && analysis.errorMessage && (
+            <button
+              type="button"
+              onClick={onShowError}
+              className="min-h-11 px-2 text-[0.9375rem] underline hover:no-underline"
+            >
+              Ver erro
+            </button>
+          )}
           <button
-            onClick={(e) => onDelete(analysis.id, e)}
-            className="ml-2 p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-            title="Excluir análise"
+            type="button"
+            onClick={onAskDelete}
+            aria-label={`Excluir ${analysis.fileName}`}
+            className="min-h-11 px-2 text-[0.9375rem] underline hover:no-underline"
           >
-            <Trash2 className="w-4 h-4" />
+            Excluir
           </button>
         </div>
-      </Link>
+      </div>
+    </li>
+  );
+}
 
-      {/* Error Alert Modal */}
-      {showErrorAlert && errorMessage && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-6 animate-in fade-in relative">
-            <div className="flex items-start gap-4">
-              <div className="flex-shrink-0">
-                <AlertCircle className="w-6 h-6 text-red-600" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-red-900 mb-2">
-                  Erro ao processar análise
-                </h3>
-                <p className="text-sm text-red-800 mb-4">{analysis.fileName}</p>
-                <div className="bg-red-50 border border-red-200 rounded p-3 mb-4 max-h-32 overflow-y-auto">
-                  <p className="text-xs text-red-700 font-mono break-words">
-                    {errorMessage}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setShowErrorAlert(false)}
-                    className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors"
-                  >
-                    Fechar
-                  </button>
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setShowErrorAlert(false)}
-                    className="flex-1 px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-lg font-medium transition-colors text-center"
-                  >
-                    Tentar Novamente
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+function DeleteDialog({
+  analysis,
+  onClose,
+  onDelete,
+}: {
+  analysis: Analysis | null;
+  onClose: () => void;
+  onDelete: (analysisId: string) => Promise<void>;
+}) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState(false);
+
+  const close = () => {
+    setError(false);
+    onClose();
+  };
+
+  const handleDelete = async () => {
+    if (!analysis) return;
+    setDeleting(true);
+    setError(false);
+    try {
+      await onDelete(analysis.id);
+      close();
+    } catch {
+      setError(true);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <Dialogo
+      aberto={analysis !== null}
+      onAbertoChange={(open) => !open && !deleting && close()}
+      titulo="Excluir esta análise?"
+      descricao={
+        <>
+          <p className="font-bold [overflow-wrap:anywhere]">
+            {analysis?.fileName}
+          </p>
+          <p className="mt-2">
+            As notas, os comentários e o PDF enviado são apagados. Não dá para
+            desfazer.
+          </p>
+          {error && (
+            <ErroCaneta className="mt-4">
+              Não foi possível excluir. Tente de novo.
+            </ErroCaneta>
+          )}
+        </>
+      }
+    >
+      <Button onClick={handleDelete} disabled={deleting}>
+        {deleting ? "Excluindo..." : "Excluir análise"}
+      </Button>
+      <Button variant="outline" onClick={close} disabled={deleting}>
+        Manter
+      </Button>
+    </Dialogo>
+  );
+}
+
+function ErrorDialog({
+  analysis,
+  onClose,
+}: {
+  analysis: Analysis | null;
+  onClose: () => void;
+}) {
+  const [chooseFile, setChooseFile] = useState(false);
+
+  return (
+    <Dialogo
+      aberto={analysis !== null}
+      onAbertoChange={(open) => !open && onClose()}
+      onCloseAutoFocus={(event) => {
+        if (!chooseFile) return;
+        event.preventDefault();
+        setChooseFile(false);
+        document.getElementById("file-upload")?.focus();
+      }}
+      titulo="Este currículo não foi analisado"
+      descricao={
+        <>
+          <p className="[overflow-wrap:anywhere]">{analysis?.fileName}</p>
+          <p className="caneta mt-4 [overflow-wrap:anywhere]">
+            {analysis?.errorMessage}
+          </p>
+        </>
+      }
+    >
+      <Button
+        onClick={() => {
+          setChooseFile(true);
+          onClose();
+        }}
+      >
+        Enviar de novo
+      </Button>
+      <Button variant="outline" onClick={onClose}>
+        Fechar
+      </Button>
+    </Dialogo>
   );
 }

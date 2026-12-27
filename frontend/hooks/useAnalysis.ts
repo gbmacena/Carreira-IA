@@ -7,6 +7,8 @@ import api from "@/lib/api";
 export function useAnalysis() {
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
   const { logout } = useAuth();
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -15,11 +17,13 @@ export function useAnalysis() {
       setLoading(true);
       const response = await api.get("/analysis/history");
       setAnalyses(response.data);
+      setLoaded(true);
+      setError(false);
     } catch (err: any) {
       if (err.response?.status === 401) {
         logout();
       }
-      throw err;
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -64,6 +68,8 @@ export function useAnalysis() {
   return {
     analyses,
     loading,
+    loaded,
+    error,
     loadHistory,
     deleteAnalysis,
   };
