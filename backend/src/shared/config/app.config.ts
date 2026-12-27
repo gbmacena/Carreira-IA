@@ -1,5 +1,7 @@
 export const APP_CONFIG = {
   MAX_FILE_SIZE: 5 * 1024 * 1024,
+  // Mesmo limite de frontend/hooks/useFileUpload.ts.
+  MAX_JOB_DESCRIPTION_LENGTH: 10000,
   ALLOWED_MIME_TYPES: ['application/pdf'],
 
   JWT_ACCESS_EXPIRATION: '15m',

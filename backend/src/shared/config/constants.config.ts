@@ -17,6 +17,11 @@ export const FILE_CONFIG = {
 export const VALIDATION_ERRORS = {
   FILE_NOT_PROVIDED: 'Arquivo não fornecido',
   ONLY_PDF_ALLOWED: 'Apenas arquivos PDF são permitidos',
+  NOT_A_REAL_PDF:
+    'Este arquivo tem nome de PDF, mas não é um PDF. Exporte o currículo em PDF e envie de novo.',
+  INVALID_LEVEL: 'Nível inválido. Escolha Estágio, Júnior, Pleno ou Sênior.',
+  JOB_TOO_LONG:
+    'A descrição da vaga passa de 10.000 caracteres. Deixe só os requisitos e as atividades.',
   FILE_TOO_LARGE: 'Arquivo muito grande',
   INVALID_RESUME_TEXT: 'Texto do currículo muito curto ou não encontrado',
   API_KEY_NOT_CONFIGURED: 'GEMINI_API_KEY não está configurada',

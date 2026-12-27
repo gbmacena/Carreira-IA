@@ -20,6 +20,7 @@ import { UploadService } from './upload.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RateLimitGuard } from '../shared/guards/rate-limit.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { APP_CONFIG } from '../shared/config/app.config';
 import { UserPayload, CandidateLevel } from '../shared/types/auth.types';
 
 @ApiTags('upload')
@@ -44,7 +45,12 @@ export class UploadController {
       },
     },
   })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    // Para de ler ao passar do limite. O +1 deixa entrar o arquivo de 5 MB exatos.
+    FileInterceptor('file', {
+      limits: { fileSize: APP_CONFIG.MAX_FILE_SIZE + 1 },
+    }),
+  )
   async uploadFile(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: UserPayload,

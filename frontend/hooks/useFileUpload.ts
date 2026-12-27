@@ -3,15 +3,21 @@ import { UploadFormData } from "@/types";
 import api from "@/lib/api";
 import { requestErrorMessage } from "@/utils/errors";
 
-// Mesmas regras de backend/src/upload/upload.service.ts (validateFile).
+// Mesmas regras de backend/src/upload/upload.service.ts (validateFile e validateFields).
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-const validateFile = (file: File): string => {
+const MAX_JOB_LENGTH = 10000;
+
+const validateFile = async (file: File): Promise<string> => {
   if (file.type !== "application/pdf") {
     return "Este arquivo não é PDF. Escolha um arquivo em PDF.";
   }
   if (file.size > MAX_FILE_SIZE) {
     return "Este PDF passa de 5 MB. Escolha uma versão menor.";
+  }
+  const start = await file.slice(0, 1024).text();
+  if (!start.includes("%PDF-")) {
+    return "Este arquivo tem nome de PDF, mas não é um PDF. Exporte o currículo em PDF e escolha de novo.";
   }
   return "";
 };
@@ -37,8 +43,8 @@ export function useFileUpload(onSuccess: () => void) {
     if (fileInput) fileInput.value = "";
   };
 
-  const handleFileChange = (file: File | null) => {
-    const problem = file ? validateFile(file) : "";
+  const handleFileChange = async (file: File | null) => {
+    const problem = file ? await validateFile(file) : "";
     if (problem) clearFileInput();
     updateFormData({ file: problem ? null : file });
     setFileError(problem);
@@ -58,6 +64,13 @@ export function useFileUpload(onSuccess: () => void) {
   const submitUpload = async () => {
     if (!formData.file) {
       setError("Escolha um arquivo PDF");
+      return;
+    }
+
+    if (formData.jobDescription.length > MAX_JOB_LENGTH) {
+      setError(
+        "A descrição da vaga passa de 10.000 caracteres. Deixe só os requisitos e as atividades.",
+      );
       return;
     }
 

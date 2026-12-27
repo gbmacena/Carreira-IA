@@ -10,6 +10,8 @@ import {
   VALIDATION_ERRORS,
 } from '../shared/config/constants.config';
 import { LOGGING_MESSAGES } from '../shared/config/logging.messages';
+import { isValidCandidateLevel } from '../shared/config/candidates.config';
+import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -41,6 +43,7 @@ export class UploadService {
   ) {
     try {
       this.validateFile(file);
+      this.validateFields(jobDescription, candidateLevel);
 
       const filePath = await this.saveFile(file);
       const analysis = await this.createAnalysisRecord(
@@ -92,11 +95,28 @@ export class UploadService {
         `${VALIDATION_ERRORS.FILE_TOO_LARGE} (máximo ${APP_CONFIG.MAX_FILE_SIZE / (1024 * 1024)}MB)`,
       );
     }
+
+    // O tipo vem do navegador; a assinatura fica no começo do próprio arquivo.
+    if (!file.buffer.subarray(0, 1024).includes('%PDF-')) {
+      throw new BadRequestException(VALIDATION_ERRORS.NOT_A_REAL_PDF);
+    }
+  }
+
+  private validateFields(
+    jobDescription?: string,
+    candidateLevel?: string,
+  ): void {
+    if (candidateLevel && !isValidCandidateLevel(candidateLevel)) {
+      throw new BadRequestException(VALIDATION_ERRORS.INVALID_LEVEL);
+    }
+
+    if (jobDescription?.length > APP_CONFIG.MAX_JOB_DESCRIPTION_LENGTH) {
+      throw new BadRequestException(VALIDATION_ERRORS.JOB_TOO_LONG);
+    }
   }
 
   private async saveFile(file: Express.Multer.File): Promise<string> {
-    const fileName = `${Date.now()}-${file.originalname}`;
-    const filePath = path.join(this.uploadDir, fileName);
+    const filePath = path.join(this.uploadDir, `${randomUUID()}.pdf`);
 
     try {
       fs.writeFileSync(filePath, file.buffer);
