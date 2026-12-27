@@ -5,7 +5,6 @@ import { useRouter, usePathname } from "next/navigation";
 import Cookies from "js-cookie";
 import api from "@/lib/api";
 import { User, AuthContextData } from "@/types";
-import { API_CONFIG } from "@/constants";
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
@@ -78,10 +77,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("accessToken", accessToken);
     localStorage.setItem("refreshToken", refreshToken);
 
+    // As páginas de entrar e criar conta vão ao painel quando há usuário.
     setUser(userData);
-
-    await new Promise((resolve) => setTimeout(resolve, API_CONFIG.UX_DELAY));
-    router.push("/dashboard");
   }
 
   async function register(name: string, email: string, password: string) {
@@ -97,10 +94,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("accessToken", accessToken);
     localStorage.setItem("refreshToken", refreshToken);
 
+    // As páginas de entrar e criar conta vão ao painel quando há usuário.
     setUser(userData);
-
-    await new Promise((resolve) => setTimeout(resolve, API_CONFIG.UX_DELAY));
-    router.push("/dashboard");
   }
 
   function logout() {
