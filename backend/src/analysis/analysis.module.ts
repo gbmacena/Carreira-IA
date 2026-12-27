@@ -7,7 +7,7 @@ import { AIService } from './ai.service';
 import { PdfParsingService } from './services/pdf-parsing.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
-import { GroqApiService } from './services/groq-api.service';
+import { GeminiService } from './services/gemini.service';
 
 @Module({
   imports: [
@@ -23,7 +23,7 @@ import { GroqApiService } from './services/groq-api.service';
     PdfParsingService,
     PromptBuilderService,
     ScoreCalculationService,
-    GroqApiService,
+    GeminiService,
   ],
 })
 export class AnalysisModule {}

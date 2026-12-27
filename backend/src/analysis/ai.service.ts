@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PdfParsingService } from './services/pdf-parsing.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
-import { GroqApiService } from './services/groq-api.service';
+import { GeminiService } from './services/gemini.service';
+import { hidePersonalData } from './utils/hide-personal-data';
 import { Logger } from '../shared/utils/logger.util';
 import { VALIDATION_ERRORS } from '../shared/config/constants.config';
 import {
@@ -16,7 +17,7 @@ export class AIService {
     private readonly pdfParsingService: PdfParsingService,
     private readonly promptBuilderService: PromptBuilderService,
     private readonly scoreCalculationService: ScoreCalculationService,
-    private readonly groqApiService: GroqApiService,
+    private readonly geminiService: GeminiService,
   ) {}
 
   async analyzeResume(
@@ -30,11 +31,12 @@ export class AIService {
         candidateLevel,
       });
 
-      const resumeText =
+      const fullText =
         await this.pdfParsingService.extractTextFromPdf(filePath);
-      if (!resumeText || resumeText.length < 100) {
+      if (!fullText || fullText.length < 100) {
         throw new Error(VALIDATION_ERRORS.INVALID_RESUME_TEXT);
       }
+      const resumeText = hidePersonalData(fullText);
 
       Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_PDF_PARSED);
 
@@ -71,9 +73,7 @@ export class AIService {
         candidateLevel,
       );
 
-      const response = await this.groqApiService.callGroqApi(prompt);
-
-      const parsed = this.groqApiService.parseGroqResponse(response);
+      const parsed = await this.geminiService.analyze(prompt);
       Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_JSON_PARSED);
 
       const overallScore = this.scoreCalculationService.calculateOverallScore(
@@ -116,9 +116,7 @@ export class AIService {
         candidateLevel,
       );
 
-      const response = await this.groqApiService.callGroqApi(prompt);
-
-      const parsed = this.groqApiService.parseGroqResponse(response);
+      const parsed = await this.geminiService.analyze(prompt, true);
       Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_JSON_PARSED);
 
       const overallScore = this.scoreCalculationService.calculateOverallScore(
@@ -146,22 +144,6 @@ export class AIService {
   }
 
   private validateAndCorrectATSScore(parsed: any): void {
-    if (!parsed.atsScore) {
-      parsed.atsScore = 50;
-    }
-
-    if (
-      typeof parsed.atsScore !== 'number' ||
-      parsed.atsScore < 0 ||
-      parsed.atsScore > 100
-    ) {
-      Logger.warn(
-        'AIService',
-        `ATS Score inválido recebido: ${parsed.atsScore}, normalizando para 50`,
-      );
-      parsed.atsScore = 50;
-    }
-
     if (parsed.jobMatch && parsed.jobMatch.adherencePercentage !== undefined) {
       const adherence = parsed.jobMatch.adherencePercentage;
 

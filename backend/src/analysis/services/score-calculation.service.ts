@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LevelWeights, SCORING_WEIGHTS } from '../config/scoring.config';
+import { DEFAULT_LEVEL, getWeightsForLevel } from '../config/scoring.config';
 import { Scores } from '../../shared/types/analysis.types';
 import { Logger } from '../../shared/utils/logger.util';
 
@@ -14,9 +14,8 @@ export class ScoreCalculationService {
       return 0;
     }
 
-    const level = candidateLevel || 'PLENO';
-    const weights: LevelWeights =
-      SCORING_WEIGHTS[level] || SCORING_WEIGHTS.PLENO;
+    const level = candidateLevel || DEFAULT_LEVEL;
+    const weights = getWeightsForLevel(level);
 
     const overallScore =
       (scores.formatacao || 0) * weights.formatacao +
@@ -37,10 +36,5 @@ export class ScoreCalculationService {
     );
 
     return Math.round(overallScore * 10) / 10;
-  }
-
-  getWeightsForLevel(candidateLevel?: string): LevelWeights {
-    const level = candidateLevel || 'PLENO';
-    return SCORING_WEIGHTS[level] || SCORING_WEIGHTS.PLENO;
   }
 }

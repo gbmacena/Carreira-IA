@@ -8,11 +8,15 @@ const SECTIONS: { key: keyof SectionFeedback; label: string }[] = [
   { key: "organizacaoGeral", label: "Organização geral" },
 ];
 
+// Análise antiga pode ter vindo da IA fora do formato.
+const textList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+
 export const DetailedAnalysis = ({ analysis }: { analysis: AnalysisData }) => {
   const { generalSummary, sectionFeedback, jobMatch } = analysis;
-  const strengths = analysis.strengths ?? [];
-  const weaknesses = analysis.weaknesses ?? [];
-  const suggestions = analysis.suggestions ?? [];
+  const strengths = textList(analysis.strengths);
+  const weaknesses = textList(analysis.weaknesses);
+  const suggestions = textList(analysis.suggestions);
   const sections = SECTIONS.filter(({ key }) => sectionFeedback?.[key]);
 
   return (
@@ -97,9 +101,9 @@ function JobMatchSheet({
 }: {
   jobMatch: NonNullable<AnalysisData["jobMatch"]>;
 }) {
-  const gaps = jobMatch.mainGaps ?? [];
-  const keywords = jobMatch.missingKeywords ?? [];
-  const suggestions = jobMatch.suggestions ?? [];
+  const gaps = textList(jobMatch.mainGaps);
+  const keywords = textList(jobMatch.missingKeywords);
+  const suggestions = textList(jobMatch.suggestions);
   const adherence = jobMatch.adherencePercentage;
 
   return (
