@@ -1,28 +1,50 @@
-import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Xis } from "@/components/papel/Caneta";
 import { AnalysisData } from "@/types/analysis";
 
-export const ProcessingState = () => {
+export const ProcessingState = ({ analysis }: { analysis: AnalysisData }) => {
+  const reading = analysis.status === "PROCESSING";
+
   return (
-    <Card className="mb-6 border-0 shadow-xl bg-yellow-50">
-      <CardContent className="pt-6">
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-          <p className="text-yellow-700 text-lg font-medium">
-            Processando sua análise...
-          </p>
-          <p className="text-gray-600 mt-2">
-            Isso pode levar alguns minutos. Você pode sair e voltar depois.
-          </p>
-          <Link href="/dashboard">
-            <Button className="mt-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700">
-              Voltar ao Dashboard
-            </Button>
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="px-margem py-12 lg:py-16">
+      <div role="status">
+        <h2 className="titulo-secao">
+          {reading ? "Lendo o seu currículo" : "Na fila para leitura"}
+        </h2>
+        <p className="mt-4 max-w-[58ch]">
+          {reading
+            ? "A IA está avaliando o texto e escrevendo os comentários."
+            : "A leitura começa assim que chegar a sua vez."}{" "}
+          Pode levar alguns minutos. Esta página se atualiza sozinha, e você pode
+          sair e voltar depois.
+        </p>
+      </div>
+      <ul aria-hidden="true" className="mt-10 max-w-3xl">
+        {["Formatação", "Clareza", "Experiência", "Habilidades", "Impacto"].map(
+          (criterion, i) => (
+            <li
+              key={criterion}
+              className="flex items-end gap-5 pb-4 text-lg font-bold text-lapis"
+            >
+              <span className="w-32 shrink-0">{criterion}</span>
+              <span className="relative mb-1.5 h-[3px] flex-1">
+                <span className="absolute inset-x-0 bottom-0 border-b border-linha" />
+                {reading && (
+                  <span
+                    className="lendo absolute inset-0 origin-left rounded-full bg-caneta"
+                    style={{ animationDelay: `${i * 240}ms` }}
+                  />
+                )}
+              </span>
+            </li>
+          ),
+        )}
+      </ul>
+      <Button asChild variant="outline" className="mt-8">
+        <Link href="/dashboard">Voltar às análises</Link>
+      </Button>
+    </div>
   );
 };
 
@@ -45,7 +67,7 @@ export const FailedState = ({ analysis }: FailedStateProps) => {
 
   errorMessage = errorMessage.replace(/[{}"\[\]]/g, "").substring(0, 200);
 
-  let errorTitle = "Falha no processamento";
+  let errorTitle = "A análise parou no meio";
   let errorDetails = errorMessage;
 
   if (
@@ -57,51 +79,35 @@ export const FailedState = ({ analysis }: FailedStateProps) => {
     errorMessage.includes("API") ||
     errorMessage.includes("free tier")
   ) {
-    errorTitle = "🎯 Limite temporário atingido";
+    errorTitle = "As análises de hoje acabaram";
     errorDetails =
-      "As análises com IA atingiram o limite diário (free tier). As APIs resetam automaticamente às 00h. Tente novamente amanhã! 🚀";
+      "O serviço de IA que usamos tem um limite diário e ele foi atingido. O limite volta à meia-noite. Envie o currículo de novo amanhã.";
   } else if (errorMessage.includes("PDF") || errorMessage.includes("arquivo")) {
-    errorTitle = "Erro ao processar o arquivo";
+    errorTitle = "Não deu para ler este PDF";
     errorDetails =
-      "O arquivo enviado não pôde ser processado. Certifique-se de que é um PDF válido e tente novamente.";
+      "O arquivo pode estar corrompido ou ser uma imagem escaneada. Abra o PDF e tente selecionar o texto: se não der, exporte de novo pelo editor em que você escreveu o currículo.";
   } else if (
     errorMessage.includes("conexão") ||
     errorMessage.includes("network") ||
     errorMessage.includes("timeout")
   ) {
-    errorTitle = "Erro de conexão";
+    errorTitle = "O serviço de IA não respondeu";
     errorDetails =
-      "Houve um problema de conexão com o serviço de IA (pode ser cold start do servidor). Aguarde alguns instantes e tente novamente.";
+      "A conexão caiu durante a leitura. Aguarde alguns minutos e envie o currículo de novo.";
   }
 
   return (
-    <Card className="mb-6 border-0 shadow-xl bg-red-50 border-l-4 border-l-red-500">
-      <CardContent className="pt-6">
-        <div className="text-center py-8">
-          <div className="text-red-500 mb-4">
-            <svg
-              className="w-16 h-16 mx-auto"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 18.5c-.77.833.192 2.5 1.732 2.5z"
-              />
-            </svg>
-          </div>
-          <p className="text-red-700 text-lg font-medium mb-2">{errorTitle}</p>
-          <p className="text-gray-700 mt-2 px-4">{errorDetails}</p>
-          <Link href="/dashboard">
-            <Button className="mt-6 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700">
-              Voltar ao Dashboard
-            </Button>
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="px-margem py-12 lg:py-16">
+      <h2 className="titulo-secao flex items-start gap-4">
+        <Xis className="h-10 w-10 lg:h-12 lg:w-12" />
+        {errorTitle}
+      </h2>
+      <p className="caneta mt-6 max-w-[52ch] text-[1.5rem] [overflow-wrap:anywhere]">
+        {errorDetails}
+      </p>
+      <Button asChild className="mt-9">
+        <Link href="/dashboard">Voltar e enviar de novo</Link>
+      </Button>
+    </div>
   );
 };

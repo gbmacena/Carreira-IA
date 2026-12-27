@@ -1,10 +1,6 @@
 import { AnalysisData } from "@/types/analysis";
-import {
-  AlertCircle,
-  TrendingDown,
-  TrendingUp,
-  CheckCircle2,
-} from "lucide-react";
+import { Riscado } from "@/components/papel/Caneta";
+import { formatLevel } from "@/utils/format";
 
 interface LevelDiscrepancyProps {
   analysis: AnalysisData;
@@ -22,75 +18,72 @@ export const LevelDiscrepancyAlert = ({ analysis }: LevelDiscrepancyProps) => {
     return null;
   }
 
-  const chosenLevel = analysis.candidateLevel;
-  const detectedLevel = analysis.estimatedLevel;
-
-  const chosenOrder = LEVEL_ORDER[chosenLevel as keyof typeof LEVEL_ORDER] || 0;
+  const chosenOrder =
+    LEVEL_ORDER[analysis.candidateLevel as keyof typeof LEVEL_ORDER] || 0;
   const detectedOrder =
-    LEVEL_ORDER[detectedLevel as keyof typeof LEVEL_ORDER] || 0;
-
+    LEVEL_ORDER[analysis.estimatedLevel as keyof typeof LEVEL_ORDER] || 0;
   const difference = detectedOrder - chosenOrder;
+
+  const chosen = formatLevel(analysis.candidateLevel);
+  const detected = formatLevel(analysis.estimatedLevel);
 
   if (difference === 0) {
     return (
-      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 flex items-start gap-3">
-        <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+      <section className="linha-folha border-b">
         <div>
-          <p className="font-semibold text-green-800">Auto-avaliação Precisa</p>
-          <p className="text-sm text-green-700">
-            Sua avaliação está alinhada com o que a IA detectou. Você tem uma
-            visão realista do seu nível!
+          <h2 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">
+            O nível bate: {chosen}
+          </h2>
+          <p className="mt-2 max-w-[62ch]">
+            O currículo mostra o mesmo nível que você marcou.
           </p>
         </div>
-      </div>
+        <p className="caneta flex items-center">Pode manter.</p>
+      </section>
     );
   }
 
-  if (difference < 0) {
-    return (
-      <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6 flex items-start gap-3">
-        <TrendingDown className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="font-semibold text-orange-800">
-            Você se avaliou como {chosenLevel}, mas a IA detectou{" "}
-            {detectedLevel}
-          </p>
-          <p className="text-sm text-orange-700 mt-2">
-            Isso pode indicar que você está se superestimando. Não é problema!
-            Use isso como motivação para estudar e alcançar o nível desejado.
-          </p>
-          <ul className="text-sm text-orange-700 mt-2 list-disc list-inside space-y-1">
-            <li>Analise as áreas de fraqueza detectadas</li>
-            <li>Desenvolva projetos que demonstrem o nível almejado</li>
-            <li>Refaça a análise em 3-6 meses</li>
-          </ul>
-        </div>
-      </div>
-    );
-  }
+  const below = difference < 0;
 
-  if (difference > 0) {
-    return (
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 flex items-start gap-3">
-        <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="font-semibold text-blue-800">
-            Excelente! A IA detectou {detectedLevel}, você escolheu{" "}
-            {chosenLevel}
-          </p>
-          <p className="text-sm text-blue-700 mt-2">
-            Seu currículo demonstra ser mais sênior do que você acreditava! Você
-            pode estar deixando dinheiro na mesa nas negociações.
-          </p>
-          <ul className="text-sm text-blue-700 mt-2 list-disc list-inside space-y-1">
-            <li>Considere se reposicionar profissionalmente</li>
-            <li>Use esses insights em negociações salariais</li>
-            <li>Busque oportunidades mais desafiadoras</li>
-          </ul>
-        </div>
+  return (
+    <section className="linha-folha border-b">
+      <div>
+        <h2 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">
+          {below
+            ? `Você marcou ${chosen}, mas o currículo mostra ${detected}`
+            : `Você marcou ${chosen}, e o currículo já mostra ${detected}`}
+        </h2>
+        <p className="mt-3 max-w-[62ch]">
+          {below
+            ? "Pode ser que a experiência ainda não chegue lá, ou que o texto não esteja mostrando tudo o que você já fez."
+            : "Pode ser que você esteja se candidatando, ou negociando salário, abaixo do que o currículo sustenta."}
+        </p>
+        <ul className="mt-4 max-w-[62ch] list-disc space-y-1.5 pl-5 marker:text-lapis">
+          {(below
+            ? [
+                "Veja os pontos fracos na análise completa.",
+                `Faça projetos que mostrem trabalho de nível ${chosen}.`,
+                "Refaça a análise em 3 a 6 meses.",
+              ]
+            : [
+                `Considere se apresentar como ${detected}.`,
+                "Use os pontos fortes desta análise ao negociar salário.",
+                "Procure vagas com mais responsabilidade.",
+              ]
+          ).map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
       </div>
-    );
-  }
-
-  return null;
+      <p
+        aria-hidden="true"
+        className="flex flex-wrap items-baseline gap-x-4 text-[2.25rem] font-extrabold leading-tight tracking-[-0.02em] lg:flex-col lg:justify-center"
+      >
+        <Riscado>{chosen}</Riscado>
+        <span className="-rotate-3 font-caneta text-[2.75rem] tracking-normal text-caneta">
+          {detected}
+        </span>
+      </p>
+    </section>
+  );
 };

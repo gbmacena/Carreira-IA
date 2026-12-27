@@ -1,9 +1,11 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import { Xis } from "@/components/papel/Caneta";
+import { Topo } from "@/components/papel/Topo";
 
 import { useAnalysisDetail } from "@/hooks/useAnalysisDetail";
 
@@ -12,7 +14,7 @@ import {
   ProcessingState,
   FailedState,
 } from "@/components/Analysis/AnalysisStates";
-import { OverallScore, ATSScore } from "@/components/Analysis/ScoresSummary";
+import { ATSScore } from "@/components/Analysis/ATSScore";
 import { DetailedScores } from "@/components/Analysis/DetailedScores";
 import { ToggleDetailsButton } from "@/components/Analysis/ToggleDetailsButton";
 import { DetailedAnalysis } from "@/components/Analysis/DetailedAnalysis";
@@ -30,67 +32,66 @@ export default function AnalysisDetailPage() {
     isFailed,
   } = useAnalysisDetail(params.id);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Carregando análise...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!analysis) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50">
-        <Card className="max-w-md">
-          <CardContent className="pt-6">
-            <p className="text-center text-gray-500">Análise não encontrada</p>
-            <Link href="/dashboard">
-              <Button className="w-full mt-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700">
-                Voltar
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  // A consulta a cada 3 s também liga `loading`; a folha só some na primeira.
+  if (loading && !analysis) {
+    return <LoadingSpinner mensagem="Abrindo a análise..." />;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50 p-4">
-      <div className="container mx-auto max-w-4xl">
-        <AnalysisHeader
-          analysis={analysis}
-          isProcessing={isProcessing}
-          isCompleted={isCompleted}
-          isFailed={isFailed}
-        />
+    <>
+      <Topo destino="/dashboard">
+        <Link
+          href="/dashboard"
+          className="inline-flex min-h-11 items-center px-2 font-bold underline hover:no-underline"
+        >
+          Suas análises
+        </Link>
+      </Topo>
 
-        {/* Processing State */}
-        {isProcessing && <ProcessingState />}
+      <main className="mx-auto max-w-[84rem] px-3 pb-16 sm:px-8">
+        {!analysis && (
+          <div className="folha px-margem py-14 lg:py-20">
+            <h1 className="titulo-secao flex items-start gap-4">
+              <Xis className="h-10 w-10 lg:h-12 lg:w-12" />
+              Esta análise não abriu
+            </h1>
+            <p className="mt-4 max-w-[55ch]">
+              Ela pode ter sido excluída, ou o servidor não respondeu. Confira se
+              ela ainda está na sua lista.
+            </p>
+            <Button asChild className="mt-8">
+              <Link href="/dashboard">Ver minhas análises</Link>
+            </Button>
+          </div>
+        )}
 
-        {/* Failed State */}
-        {isFailed && <FailedState analysis={analysis} />}
+        {analysis && (
+          <div className="folha">
+            <AnalysisHeader analysis={analysis} isCompleted={isCompleted} />
+            {isProcessing && <ProcessingState analysis={analysis} />}
+            {isFailed && <FailedState analysis={analysis} />}
+            {isCompleted && (
+              <>
+                <LevelDiscrepancyAlert analysis={analysis} />
+                <DetailedScores analysis={analysis} />
+                <ATSScore analysis={analysis} />
+              </>
+            )}
+          </div>
+        )}
 
-        {/* Completed Analysis */}
-        {isCompleted && (
+        {analysis && isCompleted && (
           <>
-            <OverallScore analysis={analysis} />
-            <LevelDiscrepancyAlert analysis={analysis} />
-            <ATSScore analysis={analysis} />
-            <DetailedScores analysis={analysis} />
-
             <ToggleDetailsButton
               showDetails={showDetails}
               onToggle={() => setShowDetails(!showDetails)}
             />
-
-            {showDetails && <DetailedAnalysis analysis={analysis} />}
+            <div id="analise-completa">
+              {showDetails && <DetailedAnalysis analysis={analysis} />}
+            </div>
           </>
         )}
-      </div>
-    </div>
+      </main>
+    </>
   );
 }
