@@ -9,6 +9,7 @@ import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { requestErrorMessage } from "@/utils/errors";
+import { FRASES } from "@/constants/frases";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Campo } from "@/components/papel/Campo";
 import { ErroCaneta } from "@/components/papel/Caneta";
@@ -65,11 +66,7 @@ export default function LoginPage() {
   return (
     <FolhaDeAcesso
       titulo="Entrar"
-      frase={{
-        mantida: "Referências",
-        riscada: "disponíveis mediante solicitação.",
-        comentario: "Ocupa uma linha e não informa nada.",
-      }}
+      frase={FRASES.entrar}
     >
       <form
         onSubmit={handleSubmit(onSubmit)}

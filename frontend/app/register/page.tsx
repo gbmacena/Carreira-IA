@@ -9,6 +9,7 @@ import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { requestErrorMessage } from "@/utils/errors";
+import { FRASES } from "@/constants/frases";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Campo } from "@/components/papel/Campo";
 import { ErroCaneta } from "@/components/papel/Caneta";
@@ -66,11 +67,7 @@ export default function RegisterPage() {
   return (
     <FolhaDeAcesso
       titulo="Criar conta"
-      frase={{
-        mantida: "Conhecimento",
-        riscada: "avançado em pacote Office.",
-        comentario: "Avançado em quê? Diga o que você faz com ele.",
-      }}
+      frase={FRASES.criarConta}
     >
       <form
         onSubmit={handleSubmit(onSubmit)}

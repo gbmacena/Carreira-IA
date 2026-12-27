@@ -1,10 +1,10 @@
-import { Riscado } from "./Caneta";
+import type { FraseCorrigida } from "@/constants/frases";
+import { Frase, NotaDaFrase } from "./Frase";
 import { Topo } from "./Topo";
 
 interface FolhaDeAcessoProps {
   titulo: string;
-  /** Frase de currículo riscada e o comentário sobre ela. */
-  frase: { mantida: string; riscada: string; comentario: string };
+  frase: FraseCorrigida;
   children: React.ReactNode;
 }
 
@@ -24,15 +24,16 @@ export function FolhaDeAcesso({
           </section>
           <figure className="flex flex-col justify-center border-t px-margem py-10 lg:order-1 lg:border-t-0">
             <p className="text-[clamp(2rem,0.8rem+4vw,4.5rem)] font-extrabold leading-[1.06] tracking-[-0.025em]">
-              {frase.mantida}{" "}
-              <Riscado animado>{frase.riscada}</Riscado>
+              <Frase frase={frase} animado />
             </p>
             <p className="caneta escreve mt-6 max-w-[24ch] -rotate-2 text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)] leading-tight">
-              {frase.comentario}
+              <NotaDaFrase frase={frase} />
             </p>
-            <figcaption className="mt-8 text-[0.9375rem] text-lapis">
-              Exemplo de frase comum em currículos.
-            </figcaption>
+            {frase.legenda && (
+              <figcaption className="mt-8 text-[0.9375rem] text-lapis">
+                {frase.legenda}
+              </figcaption>
+            )}
           </figure>
         </div>
       </main>

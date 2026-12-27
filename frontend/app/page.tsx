@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Topo } from "@/components/papel/Topo";
-import { Riscado } from "@/components/papel/Caneta";
+import { Frase, NotaDaFrase } from "@/components/papel/Frase";
+import { FRASES } from "@/constants/frases";
 import { Logo } from "@/components/papel/Logo";
 import { FolhaExemplo } from "@/components/Inicial/FolhaExemplo";
 import { PesosPorNivel } from "@/components/Inicial/PesosPorNivel";
@@ -64,28 +65,30 @@ export default function LandingPage() {
 
       <main className="mx-auto max-w-[84rem] px-3 sm:px-8">
         <section className="folha px-margem pb-10 pt-9 sm:pb-14 sm:pt-12">
-          <figure className="relative">
-            <p className="text-[length:var(--texto-manchete)] font-extrabold leading-[1.03] tracking-[-0.035em]">
-              Profissional{" "}
-              <Riscado animado>
-                dedicado, proativo e apaixonado por tecnologia.
-              </Riscado>
-            </p>
-            <figcaption className="caneta escreve mt-4 -rotate-2 text-[1.75rem] leading-[1.15] lg:text-[clamp(1.375rem,0.2rem+2vw,1.95rem)] lg:absolute lg:bottom-0 lg:right-0 lg:mt-0">
-              Serve para qualquer pessoa.
-              <br />O que você fez?
-            </figcaption>
+          <figure>
+            <div className="relative">
+              <p className="text-[length:var(--texto-manchete)] font-extrabold leading-[1.03] tracking-[-0.035em]">
+                <Frase frase={FRASES.inicial} animado />
+              </p>
+              <p className="caneta escreve mt-4 -rotate-2 text-[1.75rem] leading-[1.15] lg:absolute lg:-bottom-2.5 lg:right-0 lg:mt-0 lg:text-[clamp(1.375rem,0.2rem+2vw,1.95rem)]">
+                <NotaDaFrase frase={FRASES.inicial} />
+              </p>
+            </div>
+            {FRASES.inicial.legenda && (
+              <figcaption className="mt-5 text-[0.9375rem] text-lapis">
+                {FRASES.inicial.legenda}
+              </figcaption>
+            )}
           </figure>
 
           <div className="mt-9 grid gap-6 border-t pt-8 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
             <div>
               <h1 className="titulo-secao">
-                Seu currículo corrigido, seção por seção.
+                Veja o que reescrever, seção por seção.
               </h1>
               <p className="mt-3 max-w-[60ch]">
-                Envie o PDF e receba nota em cinco critérios, comentário em cada
-                parte e sugestões do que reescrever. Se colar uma vaga, vê
-                também o que falta para ela.
+                Envie o PDF e receba nota em cinco critérios, comentários e
+                sugestões do que mudar. Dá para comparar com uma vaga.
               </p>
             </div>
             <Button asChild className="min-h-14 px-8 text-lg">

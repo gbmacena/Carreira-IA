@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Analysis } from "@/types";
+import { Frase, NotaDaFrase } from "@/components/papel/Frase";
+import { FRASES } from "@/constants/frases";
 import { STATUS_LABELS } from "@/constants";
 import { describeFailure } from "@/utils/errors";
 import { formatDate, formatLevel } from "@/utils/format";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/ui/dialog";
-import { ErroCaneta, Riscado, Visto, Xis } from "@/components/papel/Caneta";
+import { ErroCaneta, Visto, Xis } from "@/components/papel/Caneta";
 
 interface AnalysisHistoryProps {
   analyses: Analysis[];
@@ -88,12 +90,16 @@ function EmptyState() {
   return (
     <div className="px-6 py-10 sm:px-9 sm:py-14">
       <p className="text-[clamp(1.75rem,1rem+2.6vw,3.25rem)] font-extrabold leading-[1.08] tracking-[-0.025em]">
-        Objetivo:{" "}
-        <Riscado>crescer junto com a empresa.</Riscado>
+        <Frase frase={FRASES.painelVazio} />
       </p>
       <p className="caneta mt-5 max-w-[26ch] -rotate-2 text-[clamp(1.375rem,1.1rem+1vw,1.875rem)] leading-tight">
-        Todo mundo escreve isso. Vamos ver o seu?
+        <NotaDaFrase frase={FRASES.painelVazio} />
       </p>
+      {FRASES.painelVazio.legenda && (
+        <p className="mt-6 text-[0.9375rem] text-lapis">
+          {FRASES.painelVazio.legenda}
+        </p>
+      )}
       <p className="mt-9 max-w-[52ch]">
         Você ainda não enviou nenhum currículo. Escolha um PDF no formulário e a
         análise aparece aqui quando ficar pronta.
