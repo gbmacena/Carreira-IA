@@ -45,7 +45,7 @@ export class UploadService {
       const filePath = await this.saveFile(file);
       const analysis = await this.createAnalysisRecord(
         userId,
-        file.originalname,
+        this.decodeFileName(file.originalname),
         filePath,
         jobDescription,
         candidateLevel,
@@ -71,6 +71,11 @@ export class UploadService {
       Logger.error('UploadService', LOGGING_MESSAGES.UPLOAD_ERROR, error);
       throw error;
     }
+  }
+
+  /** O multer lê o nome como latin1, mas o navegador manda em UTF-8. */
+  private decodeFileName(fileName: string): string {
+    return Buffer.from(fileName, 'latin1').toString('utf8');
   }
 
   private validateFile(file: Express.Multer.File): void {

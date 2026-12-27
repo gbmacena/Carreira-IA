@@ -71,6 +71,26 @@ describe('UploadService', () => {
       expect(analysisQueue.add).toHaveBeenCalled();
     });
 
+    it('deve guardar o nome do arquivo com acento', async () => {
+      jest.spyOn(fs, 'writeFileSync').mockImplementation();
+      prismaService.analysis.create.mockResolvedValue({ id: '1' });
+
+      await service.uploadFile(
+        {
+          // Como o multer entrega um nome que chegou em UTF-8.
+          originalname: Buffer.from('Currículo João.pdf').toString('latin1'),
+          mimetype: 'application/pdf',
+          size: 1000,
+          buffer: Buffer.from('%PDF-1.4'),
+        } as Express.Multer.File,
+        'user1',
+      );
+
+      expect(prismaService.analysis.create.mock.calls[0][0].data.fileName).toBe(
+        'Currículo João.pdf',
+      );
+    });
+
     it('deve lançar BadRequestException para tipo de arquivo inválido', async () => {
       const file = {
         originalname: 'test.txt',
