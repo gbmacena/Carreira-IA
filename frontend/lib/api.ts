@@ -46,18 +46,21 @@ api.interceptors.response.use(
           );
 
           const { accessToken } = response.data;
-          Cookies.set("accessToken", accessToken);
+          Cookies.set("accessToken", accessToken, { expires: 7 });
           localStorage.setItem("accessToken", accessToken);
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 
           return api(originalRequest);
         }
-      } catch (refreshError) {
-        Cookies.remove("accessToken");
-        Cookies.remove("refreshToken");
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        window.location.href = "/login";
+      } catch (refreshError: any) {
+        // Servidor fora do ar não encerra a sessão; só token recusado.
+        if (refreshError.response?.status === 401) {
+          Cookies.remove("accessToken");
+          Cookies.remove("refreshToken");
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          window.location.href = "/login";
+        }
         return Promise.reject(refreshError);
       }
     }

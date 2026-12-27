@@ -42,16 +42,7 @@ export const useAnalysisDetail = (analysisId: string | string[]) => {
   const fetchAnalysis = async () => {
     try {
       setLoading(true);
-      const token = Cookies.get("accessToken");
-
-      if (!token) {
-        router.push("/login");
-        return;
-      }
-
-      const response = await api.get(`/analysis/${analysisId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get(`/analysis/${analysisId}`);
 
       setAnalysis(response.data);
     } catch (error: any) {

@@ -20,9 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function loadUserFromToken() {
     try {
-      const token = Cookies.get("accessToken");
-
-      if (!token) {
+      if (!Cookies.get("accessToken") && !Cookies.get("refreshToken")) {
         setLoading(false);
         return;
       }
@@ -37,32 +35,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(response.data);
     } catch (error: any) {
-      if (
-        error.code === "ECONNABORTED" ||
-        error.code === "ERR_CANCELED" ||
-        error.message?.includes("timeout") ||
-        error.code === "ERR_NETWORK"
-      ) {
-        console.warn(
-          "Backend demorou muito (Render free tier?). Confiando no token existente...",
-        );
-
-        setUser({
-          id: "temp",
-          email: "loading...",
-          name: "Carregando...",
-        } as User);
-        setLoading(false);
-        return;
-      }
-
       if (error.response?.status === 401) {
         Cookies.remove("accessToken");
         Cookies.remove("refreshToken");
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         setUser(null);
+        return;
       }
+
+      console.warn(
+        "Backend não respondeu (Render free tier?). Confiando no token existente...",
+      );
+      setUser({
+        id: "temp",
+        email: "loading...",
+        name: "Carregando...",
+      } as User);
     } finally {
       setLoading(false);
     }
@@ -99,6 +88,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   function logout() {
+    const refreshToken =
+      Cookies.get("refreshToken") || localStorage.getItem("refreshToken");
+    if (refreshToken) {
+      // Sai na hora, mesmo que a API demore ou falhe.
+      api.post("/auth/logout", { refreshToken }).catch(() => {});
+    }
+
     Cookies.remove("accessToken");
     Cookies.remove("refreshToken");
     localStorage.removeItem("accessToken");

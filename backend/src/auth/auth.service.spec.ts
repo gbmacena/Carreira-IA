@@ -123,6 +123,24 @@ describe('AuthService', () => {
       expect(result).toHaveProperty('refreshToken');
     });
 
+    it('deve gerar tokens diferentes em renovações no mesmo segundo', async () => {
+      const real = new JwtService();
+      jwtService.verify.mockReturnValue({ sub: '1' });
+      jwtService.sign.mockImplementation((payload: any, options) =>
+        real.sign(payload, { ...options, secret: 'teste' }),
+      );
+      prismaService.refreshToken.findUnique.mockResolvedValue({
+        expiresAt: new Date(Date.now() + 10000),
+      });
+
+      const [first, second] = await Promise.all([
+        service.refreshToken('refresh'),
+        service.refreshToken('refresh'),
+      ]);
+
+      expect(first.refreshToken).not.toBe(second.refreshToken);
+    });
+
     it('deve lançar UnauthorizedException para token inválido', async () => {
       jwtService.verify.mockImplementation(() => {
         throw new Error();
