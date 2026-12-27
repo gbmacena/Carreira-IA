@@ -1,266 +1,108 @@
-# 🤖 Assistente de Análise de Currículos com IA
+# CarreiraAI
 
-<p align="center">
-   <b>Projeto Fullstack: NestJS + Next.js + IA Generativa</b>
-</p>
+Envie seu currículo em PDF e receba uma avaliação feita por IA: nota por critério, nível estimado e o que melhorar. Se você colar o anúncio de uma vaga, o currículo também é comparado com ela.
 
-Sistema para análise automatizada de currículos utilizando IA, desenvolvido com NestJS, Next.js e a API do Google Gemini.
+[Site](https://carreira-ia.vercel.app) · [Documentação da API](https://carreira-ia.onrender.com/api)
 
-## 🖼️ Previews
+## Telas
 
-Veja abaixo algumas telas da aplicação:
+### Página inicial
 
-<p align="center">
-   <img src="previews/landing-page.png" alt="Página inicial, com uma frase de currículo riscada e a versão melhor ao lado" width="700" />
-   <br/>
-   <img src="previews/dashboard.png" alt="Painel com o envio do currículo e a lista de análises" width="700" />
-   <br/>
-   <img src="previews/score.png" alt="Resultado da análise, com a nota geral e a nota de cada critério" width="700" />
-</p>
+![Página inicial, com uma frase de currículo riscada e a versão melhor ao lado](previews/landing-page.png)
 
----
+### Painel
 
-## 🌐 Acesso ao Projeto Online
+![Painel com o envio do currículo e a lista de análises](previews/dashboard.png)
 
-- **Frontend:** [https://carreira-ia.vercel.app](https://carreira-ia.vercel.app)
-- **Backend:** [https://carreira-ia.onrender.com/api](https://carreira-ia.onrender.com)
-- **API Swagger:** [https://carreira-ia.onrender.com/api](https://carreira-ia.onrender.com/api)
+### Resultado
 
----
+![Resultado da análise, com a nota geral e a nota de cada critério](previews/score.png)
 
-## 📋 Sobre o Projeto
+## O que faz
 
-Este projeto oferece uma plataforma completa para análise de currículos, em que a pessoa envia o próprio currículo e recebe uma avaliação feita por inteligência artificial. O sistema gera uma nota para cada critério, estima o nível de senioridade e, se a pessoa colar o anúncio de uma vaga, compara o currículo com ela.
+- Lê currículos em PDF de até 5 MB, com texto selecionável
+- Dá nota de 0 a 100 para formatação, clareza, experiência, habilidades e impacto
+- Estima o nível: Estágio, Júnior, Pleno ou Sênior
+- Compara com uma vaga: aderência, lacunas e palavras que faltam
+- Guarda o histórico de análises de cada conta
 
-### ✨ Funcionalidades
+## Como funciona
 
-- 📄 **Upload e Processamento de Currículos** em PDF de até 5 MB, com texto selecionável
-- 🧠 **Análise por IA** com o Google Gemini
-- 📊 **Scores Detalhados** em cinco critérios:
-  - Formatação
-  - Clareza
-  - Experiência
-  - Habilidades
-  - Impacto
-- 🎯 **Estimativa de Nível** (Estágio, Júnior, Pleno, Sênior)
-- 📌 **Comparação com uma vaga**: aderência, lacunas e palavras que faltam
-- 📈 **Histórico de Análises**
-- 🔐 **Sistema de Autenticação** JWT com refresh tokens
-- ⚡ **Processamento Assíncrono** com filas (BullMQ)
-- 🔄 **Atualização automática** do status das análises, a cada 3 segundos
+1. A API recebe o PDF, confere o conteúdo do arquivo e põe a análise em uma fila no Redis, com BullMQ.
+2. O worker extrai o texto e troca e-mail, telefone, CPF, CEP e links por marcadores.
+3. O Gemini devolve as notas e os comentários em JSON.
+4. O backend confere o formato e as notas, calcula a nota geral e grava no PostgreSQL.
+5. O painel consulta o andamento a cada 3 segundos e mostra o resultado.
 
-## 🛠️ Tecnologias Principais
+## Decisões técnicas
 
-### Backend
+- **Fila em vez de espera.** A resposta da IA demora, então o envio termina na hora e a análise segue em segundo plano.
+- **A IA não calcula a nota geral.** Ela avalia cada critério; a média ponderada é feita no código, com os pesos da tabela abaixo.
+- **Resposta da IA é conferida.** Formato errado ou nota fora de 0 a 100 vira falha com aviso, e não um resultado inventado.
+- **Contatos são ocultados.** O backend troca e-mail, telefone, CPF, CEP e links por marcadores antes do envio ao Gemini.
 
-- **[NestJS](https://nestjs.com/)** - Framework Node.js progressivo
-- **[TypeScript](https://www.typescriptlang.org/)** - Superset JavaScript tipado
-- **[Prisma](https://www.prisma.io/)** - ORM moderno para Node.js
-- **[PostgreSQL](https://www.postgresql.org/)** - Banco de dados relacional
-- **[BullMQ](https://docs.bullmq.io/)** - Sistema de filas para processamento assíncrono
-- **[Redis](https://redis.io/)** - Cache e gerenciamento de filas
-- **[Passport JWT](http://www.passportjs.org/)** - Autenticação com tokens
-- **[pdf-parse](https://www.npmjs.com/package/pdf-parse)** - Extração de texto de PDFs
-- **[Swagger](https://swagger.io/)** - Documentação interativa da API
+### Peso de cada critério
 
-### Frontend
+O peso muda com o nível que a pessoa marcou:
 
-- **[Next.js 14](https://nextjs.org/)** - Framework React com SSR
-- **[React 18](https://react.dev/)** - Biblioteca JavaScript para UI
-- **[TypeScript](https://www.typescriptlang.org/)** - Tipagem estática
-- **[Tailwind CSS](https://tailwindcss.com/)** - Framework CSS utility-first
-- **[Shadcn/ui](https://ui.shadcn.com/)** - Componentes acessíveis e modernos
-- **[Axios](https://axios-http.com/)** - Cliente HTTP
-- **[React Hook Form](https://react-hook-form.com/)** - Gerenciamento de formulários
-- **[Zod](https://zod.dev/)** - Validação de schemas
+| Critério | Estágio | Júnior | Pleno | Sênior |
+| --- | --- | --- | --- | --- |
+| Formatação | 20% | 15% | 8% | 5% |
+| Clareza | 25% | 20% | 12% | 10% |
+| Experiência | 5% | 20% | 35% | 35% |
+| Habilidades | 30% | 20% | 15% | 15% |
+| Impacto | 20% | 25% | 30% | 35% |
 
-### IA & APIs
+## Privacidade
 
-- **[Google Gemini](https://aistudio.google.com/docs)** - Modelo `gemini-3.8-flash`, com resposta em JSON validada antes de gravar
+O nome e o resto do texto do currículo vão para o Gemini. No plano gratuito, o Google pode usar esse conteúdo para melhorar os produtos dele, com leitura por pessoas. Se isso for um problema, use um currículo de teste.
 
-### DevOps
+## Tecnologias
 
-- **[Docker](https://www.docker.com/)** - Containerização
-- **[Docker Compose](https://docs.docker.com/compose/)** - Orquestração de containers
+- **Frontend:** Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, React Hook Form e Zod
+- **Backend:** NestJS, TypeScript, Prisma, PostgreSQL, BullMQ, Redis, JWT e Swagger
+- **IA:** Google Gemini
+- **Qualidade:** Jest, ESLint, Docker e GitHub Actions
 
----
+## Como rodar
 
-## 📁 Estrutura do Projeto
-
-```
-├── backend/                      # API NestJS
-│   ├── src/
-│   │   ├── analysis/             # Módulo de análise de currículos (serviços, controller, processor)
-│   │   ├── auth/                 # Autenticação e autorização
-│   │   ├── health/               # Health check
-│   │   ├── prisma/               # Cliente Prisma
-│   │   ├── shared/               # Utilitários, tipos e middlewares
-│   │   ├── upload/               # Upload de arquivos
-│   │   ├── app.module.ts         # Módulo principal
-│   │   ├── main.ts               # Bootstrap da API
-│   │   └── worker.ts             # Worker BullMQ
-│   ├── prisma/
-│   │   ├── schema.prisma         # Schema do banco de dados
-│   │   └── migrations/           # Migrations do Prisma
-│   ├── uploads/                  # Currículos enviados
-│   ├── test/                     # Testes e2e
-│   ├── .env.example              # Template de variáveis de ambiente
-│   ├── package.json
-│   └── Dockerfile
-│
-├── frontend/                     # Interface Next.js
-│   ├── app/                      # App Router (Next.js 14)
-│   │   ├── dashboard/            # Área logada
-│   │   ├── login/                # Página de login
-│   │   ├── register/             # Página de registro
-│   │   ├── layout.tsx            # Layout global
-│   │   └── page.tsx              # Landing page
-│   ├── components/               # Componentes React
-│   │   ├── Analysis/             # Componentes de análise
-│   │   ├── Dashboard/            # Componentes do dashboard
-│   │   ├── ui/                   # Componentes base (shadcn/ui)
-│   │   ├── LoadingSpinner.tsx
-│   │   └── ProtectedRoute.tsx
-│   ├── constants/                # Constantes globais
-│   ├── context/                  # Contextos React
-│   ├── hooks/                    # Hooks customizados
-│   ├── lib/                      # Utilitários e API client
-│   ├── types/                    # Tipos TypeScript
-│   ├── utils/                    # Funções utilitárias
-│   ├── package.json
-│   └── Dockerfile
-│
-├── docker-compose.yml            # Configuração Docker
-└── README.md                     # Este arquivo
-```
-
-## 🚀 Como Executar
-
-### Pré-requisitos
-
-- Node.js 20+
-- Docker e Docker Compose
-- Chave da API do Gemini, gratuita
-
-### Scripts de Desenvolvimento
-
-Depois de configurar o `.env` (passos 1 e 2 abaixo). Os testes e o lint pedem `npm install` em `backend` e em `frontend`, e os testes e2e pedem banco e Redis no ar.
+Você precisa de Docker com Docker Compose e de uma [chave do Gemini](https://aistudio.google.com/apikey).
 
 ```bash
-# Iniciar desenvolvimento completo
-npm run dev
-
-# Parar serviços
-npm run dev:down
-
-# Ver logs
-npm run dev:logs
-
-# Executar todos os testes
-npm run test
-
-# Executar lint em todo o projeto
-npm run lint
-
-# Limpar volumes e containers
-npm run clean
-```
-
-### 1. Clone o Repositório
-
-```bash
-git clone <url-do-repositorio>
-```
-
-### 2. Configure as Variáveis de Ambiente
-
-```bash
-# Na raiz do projeto, copie o arquivo de exemplo
+git clone https://github.com/gbmacena/Carreira-IA.git
+cd Carreira-IA
 cp backend/.env.example .env
-
-# Edite o .env e preencha as variáveis obrigatórias
-nano .env
 ```
 
-**Variáveis obrigatórias:**
+Preencha no `.env`:
 
-```env
-# JWT: gere um valor para cada com `openssl rand -base64 32`
-JWT_SECRET=
-JWT_REFRESH_SECRET=
-
-# IA: crie a chave em https://aistudio.google.com/apikey
-GEMINI_API_KEY=
-```
-
-As outras já vêm com valores que funcionam no computador. `GEMINI_MODEL` troca o modelo, se for preciso.
-
-### 3. Inicie os Serviços com Docker
+| Variável | O que é |
+| --- | --- |
+| `JWT_SECRET` e `JWT_REFRESH_SECRET` | Um valor para cada, gerado com `openssl rand -base64 32` |
+| `GEMINI_API_KEY` | A chave do Gemini |
 
 ```bash
-# Inicia todos os containers (backend, worker, frontend, postgres, redis)
 docker-compose up -d
-
-# Acompanhe os logs
-docker-compose logs -f
 ```
 
-### 4. Acesse a Aplicação
+O site abre em `http://localhost:3000` e a documentação da API em `http://localhost:3001/api`. Cada conta pode enviar até 5 currículos por dia.
 
-- **Frontend**: [http://localhost:3000](http://localhost:3000)
-- **Backend API**: [http://localhost:3001](http://localhost:3001)
-- **Banco de Dados**: localhost:5433
-- **Swagger (API Docs)**: [http://localhost:3001/api](http://localhost:3001/api)
+### Sem Docker para o código
 
-### 5. Crie uma Conta
-
-1. Acesse http://localhost:3000
-2. Clique em "Criar conta" e preencha seus dados
-3. Envie um currículo em PDF. São até 5 envios por dia para cada conta.
-
-## 🔧 Comandos Úteis
-
-### Docker
-
-```bash
-# Parar todos os serviços
-docker-compose down
-
-# Reiniciar um serviço específico
-docker-compose restart backend
-
-# Ver logs de um serviço
-docker-compose logs -f backend
-docker-compose logs -f frontend
-
-# Rebuild após mudanças
-docker-compose up -d --build
-
-# Executar migrations
-docker-compose exec backend npx prisma migrate dev
-```
-
-### Desenvolvimento Local (sem Docker)
-
-Banco e Redis podem vir do Docker. A API e o worker leem o `.env` da pasta `backend`.
+Só o banco e o Redis ficam no Docker:
 
 ```bash
 docker-compose up -d --wait postgres redis
 cp .env backend/.env
-```
 
-#### Backend:
-
-```bash
 cd backend
 npm install
 npx prisma generate
 npx prisma migrate deploy
-npm run start:dev        # API, que também processa a fila
-npm run start:worker     # Worker separado (opcional, em outro terminal)
+npm run start:dev
 ```
 
-#### Frontend:
+Em outro terminal:
 
 ```bash
 cd frontend
@@ -268,84 +110,18 @@ npm install
 npm run dev
 ```
 
-## 📊 Fluxo de Análise
+### Testes
 
-1. **Upload**: Usuário faz upload de um currículo em PDF
-2. **Fila**: Análise é adicionada à fila do BullMQ
-3. **Extração**: Worker extrai o texto do PDF e oculta e-mail, telefone, CPF, CEP e links
-4. **IA**: Gemini dá uma nota por critério, estima o nível e escreve os comentários
-5. **Conferência**: Resposta fora do formato ou nota fora de 0 a 100 vira falha, com aviso
-6. **Resultado**: Usuário visualiza análise detalhada
+Rode `npm install` em `backend` e em `frontend`. Os testes e2e precisam do banco e do Redis no ar.
 
-## 🎯 Critérios de Avaliação
+```bash
+npm run test
+```
 
-Cada critério recebe uma nota de 0 a 100. A nota geral é a média ponderada, e o peso muda com o nível que a pessoa marcou:
+## Licença
 
-| Critério | O que avalia | Estágio | Júnior | Pleno | Sênior |
-| --- | --- | --- | --- | --- | --- |
-| Formatação | Layout, estrutura e leitura por sistemas | 20% | 15% | 8% | 5% |
-| Clareza | Se dá para entender o que a pessoa fez | 25% | 20% | 12% | 10% |
-| Experiência | Trajetória para o nível avaliado | 5% | 20% | 35% | 35% |
-| Habilidades | Conhecimento técnico | 30% | 20% | 15% | 15% |
-| Impacto | Resultados do trabalho | 20% | 25% | 30% | 35% |
+MIT. Veja o arquivo [LICENSE](LICENSE).
 
-O nível estimado vem da leitura que a IA faz do currículo, não da nota. A triagem automática (ATS) tem uma nota à parte.
+## Autor
 
-## 🔐 Segurança
-
-- ✅ Autenticação JWT com refresh tokens
-- ✅ Senhas hasheadas com bcrypt
-- ✅ Validação de entrada com class-validator
-- ✅ CORS configurado
-- ✅ Variáveis de ambiente protegidas
-- ✅ Limite de tentativas de login e de cadastro por minuto
-- ✅ Conferência do conteúdo do PDF, não só da extensão
-
-### Privacidade
-
-Antes de enviar o currículo ao Gemini, o backend troca e-mail, telefone, CPF, CEP e links pessoais por marcadores. O nome da pessoa e o resto do texto continuam indo. No plano gratuito, o Google pode usar o conteúdo para melhorar seus produtos, com leitura por pessoas: use um currículo de teste se isso for um problema.
-
----
-
-## 📝 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
-
----
-
-## 🚀 CI/CD
-
-Este projeto utiliza GitHub Actions para Continuous Integration.
-
-### Workflows Disponíveis
-
-- **Backend CI** (`.github/workflows/backend-ci.yml`): Executa testes unitários, e2e e lint do backend
-- **Frontend CI** (`.github/workflows/frontend-ci.yml`): Executa testes unitários, lint e build do frontend
-- **Docker Build** (`.github/workflows/docker.yml`): Build e push das imagens Docker de desenvolvimento para GitHub Container Registry
-
-### Como Usar
-
-1. **Push para main/develop**: Dispara testes automáticos
-2. **Pull Requests**: Validação automática de código
-3. **Merge na main e pull requests**: Build e push de imagens Docker
-
-### Imagens Docker
-
-As imagens rodam em modo de desenvolvimento e são publicadas no GitHub Container Registry:
-
-- `ghcr.io/{usuario}/{repo}/backend:latest`
-- `ghcr.io/{usuario}/{repo}/frontend:latest`
-
-### Secrets Necessários
-
-Para o workflow de Docker funcionar, configure no repositório:
-
-- `GITHUB_TOKEN` (automático)
-
----
-
-## 👤 Autor
-
-Gabriel Macena
-
-Espero que tenha gostado do projeto! Qualquer dúvida ou sugestão, fique à vontade para abrir uma issue ou entrar em contato.
+Desenvolvido por **Gabriel Macena**
