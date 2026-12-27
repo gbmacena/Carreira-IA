@@ -48,7 +48,7 @@ Busco liderança técnica e visão estratégica. Valorizo:
 - SENIOR: 7+ anos, liderança técnica, mentoria, decisões arquiteturais
 Quem só tem estágio ou projetos é ESTAGIO, não JUNIOR.`,
 
-  RESPONSE_RULES: `RESPOSTA, em português do Brasil:
+  RESPONSE_RULES: `RESPOSTA, em português do Brasil, com todos os acentos:
 - scores e atsScore: números de 0 a 100
 - overallOverview: visão geral objetiva em 2 parágrafos curtos
 - strengths e suggestions: 4 itens; weaknesses: 3 itens. Cada item específico, prático e com no máximo 25 palavras

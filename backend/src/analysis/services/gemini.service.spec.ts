@@ -78,22 +78,26 @@ describe('GeminiService', () => {
     await expect(service.analyze('texto', true)).rejects.toThrow('Falha');
   });
 
-  it('tenta de novo quando o serviço está cheio', async () => {
+  it('tenta de novo no modelo reserva quando o principal está cheio', async () => {
     create
       .mockRejectedValueOnce(apiError(503, 'service_unavailable'))
       .mockRejectedValueOnce(apiError(429, 'rate_limit_exceeded'))
       .mockResolvedValue(completed(valid()));
 
     await expect(service.analyze('texto')).resolves.toEqual(valid());
-    expect(create).toHaveBeenCalledTimes(3);
+    expect(create.mock.calls.map(([body]) => body.model)).toEqual([
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+    ]);
   });
 
   it.each([
     [apiError(503, 'service_unavailable'), 3, 'Erro de conexão'],
-    [apiError(429, 'quota_exceeded'), 1, 'Limite de análises'],
+    [apiError(429, 'quota_exceeded'), 2, 'Limite de análises'],
     [apiError(401, 'authentication'), 1, 'Erro de autenticação'],
     [apiError(400, 'safety'), 1, 'filtro de segurança'],
-    [new Error('Request timed out'), 1, 'Erro de conexão'],
+    [new Error('Request timed out'), 2, 'Erro de conexão'],
   ])('explica a falha sem detalhe interno: %s', async (error, calls, text) => {
     create.mockRejectedValue(error);
 

@@ -39,6 +39,7 @@ Envie seu currículo em PDF e receba uma avaliação feita por IA: nota por crit
 - **Fila em vez de espera.** A resposta da IA demora, então o envio termina na hora e a análise segue em segundo plano.
 - **A IA não calcula a nota geral.** Ela avalia cada critério; a média ponderada é feita no código, com os pesos da tabela abaixo.
 - **Resposta da IA é conferida.** Formato errado ou nota fora de 0 a 100 vira falha com aviso, e não um resultado inventado.
+- **Modelo reserva.** Se o modelo principal está cheio, lento ou sem cota, a análise tenta de novo em um mais leve.
 - **Contatos são ocultados.** O backend troca e-mail, telefone, CPF, CEP e links por marcadores antes do envio ao Gemini.
 
 ### Peso de cada critério

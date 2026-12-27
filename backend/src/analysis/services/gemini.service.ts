@@ -59,10 +59,11 @@ export class GeminiService {
 
   private async request(prompt: string, withJob: boolean) {
     for (let attempt = 0; ; attempt++) {
+      const isFallback = attempt > 0;
       try {
         return await this.ai.interactions.create(
           {
-            model: this.model,
+            model: isFallback ? GEMINI_CONFIG.FALLBACK_MODEL : this.model,
             input: prompt,
             // Não deixa o currículo guardado no histórico da API.
             store: false,
@@ -77,7 +78,12 @@ export class GeminiService {
             },
           },
           // A repetição do próprio SDK falha no 503; a daqui cobre 429 e 503.
-          { timeout_ms: GEMINI_CONFIG.TIMEOUT_MS, maxRetries: 0 },
+          {
+            timeout_ms: isFallback
+              ? GEMINI_CONFIG.FALLBACK_TIMEOUT_MS
+              : GEMINI_CONFIG.TIMEOUT_MS,
+            maxRetries: 0,
+          },
         );
       } catch (error) {
         Logger.error(
@@ -87,10 +93,13 @@ export class GeminiService {
         );
 
         const delay = GEMINI_CONFIG.RETRY_DELAYS_MS[attempt];
-        const busy =
-          error?.status === 503 ||
-          (error?.status === 429 && this.errorCode(error) !== 'quota_exceeded');
-        if (!busy || delay === undefined) {
+        const busy = error?.status === 503 || error?.status === 429;
+        // Sem status: tempo esgotado. Isso e cota no fim só se resolvem
+        // trocando de modelo, então não se repetem no reserva.
+        const onlyOtherModel =
+          !error?.status || this.errorCode(error) === 'quota_exceeded';
+        const retry = onlyOtherModel ? !isFallback : busy;
+        if (!retry || delay === undefined) {
           throw new Error(this.describe(error));
         }
         await new Promise((resolve) => setTimeout(resolve, delay));
