@@ -71,7 +71,7 @@ export default function LandingPage() {
                 dedicado, proativo e apaixonado por tecnologia.
               </Riscado>
             </p>
-            <figcaption className="caneta escreve mt-4 -rotate-2 text-[1.75rem] leading-[1.15] lg:text-[clamp(1.5rem,0.2rem+2.15vw,2.2rem)] lg:absolute lg:bottom-0 lg:right-0 lg:mt-0">
+            <figcaption className="caneta escreve mt-4 -rotate-2 text-[1.75rem] leading-[1.15] lg:text-[clamp(1.375rem,0.2rem+2vw,1.95rem)] lg:absolute lg:bottom-0 lg:right-0 lg:mt-0">
               Serve para qualquer pessoa.
               <br />O que você fez?
             </figcaption>

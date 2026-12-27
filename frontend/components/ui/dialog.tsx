@@ -9,6 +9,8 @@ interface DialogoProps {
   titulo: string;
   descricao: React.ReactNode;
   children: React.ReactNode;
+  /** Botão que recebe o foco ao abrir. Sem ele, vale o primeiro. */
+  focoInicial?: React.RefObject<HTMLElement>;
   onCloseAutoFocus?: (event: Event) => void;
 }
 
@@ -18,6 +20,7 @@ export function Dialogo({
   titulo,
   descricao,
   children,
+  focoInicial,
   onCloseAutoFocus,
 }: DialogoProps) {
   // Sem Trigger do Radix, quem abriu precisa receber o foco de volta aqui.
@@ -28,8 +31,12 @@ export function Dialogo({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-veu" />
         <DialogPrimitive.Content
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             quemAbriu.current = document.activeElement as HTMLElement | null;
+            if (focoInicial?.current) {
+              event.preventDefault();
+              focoInicial.current.focus();
+            }
           }}
           onCloseAutoFocus={(event) => {
             onCloseAutoFocus?.(event);

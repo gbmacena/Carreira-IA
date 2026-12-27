@@ -42,7 +42,7 @@ export default function AnalysisDetailPage() {
       <Topo destino="/dashboard">
         <Link
           href="/dashboard"
-          className="inline-flex min-h-11 items-center px-2 font-bold underline hover:no-underline"
+          className="inline-flex min-h-11 items-center whitespace-nowrap font-bold sm:px-2 underline hover:no-underline"
         >
           Suas análises
         </Link>

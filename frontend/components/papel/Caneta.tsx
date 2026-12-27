@@ -159,6 +159,18 @@ export function Regua({ valor }: { valor: number }) {
   );
 }
 
+/** Traço que vai e volta enquanto algo é lido. Não indica quanto falta. */
+export function TracoLendo({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("relative block h-[3px] overflow-hidden", className)}
+    >
+      <span className="lendo absolute inset-y-0 left-0 w-1/4 rounded-full bg-caneta" />
+    </span>
+  );
+}
+
 /** Mensagem de erro, escrita na margem. */
 export function ErroCaneta({
   id,

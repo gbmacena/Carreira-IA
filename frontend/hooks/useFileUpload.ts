@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { UploadFormData } from "@/types";
 import api from "@/lib/api";
+import { requestErrorMessage } from "@/utils/errors";
+
+// Mesmas regras de backend/src/upload/upload.service.ts (validateFile).
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const validateFile = (file: File): string => {
+  if (file.type !== "application/pdf") {
+    return "Este arquivo não é PDF. Escolha um arquivo em PDF.";
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    return "Este PDF passa de 5 MB. Escolha uma versão menor.";
+  }
+  return "";
+};
 
 export function useFileUpload(onSuccess: () => void) {
   const [formData, setFormData] = useState<UploadFormData>({
@@ -10,13 +24,24 @@ export function useFileUpload(onSuccess: () => void) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fileError, setFileError] = useState("");
 
   const updateFormData = (updates: Partial<UploadFormData>) => {
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
+  const clearFileInput = () => {
+    const fileInput = document.getElementById(
+      "file-upload",
+    ) as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
+  };
+
   const handleFileChange = (file: File | null) => {
-    updateFormData({ file });
+    const problem = file ? validateFile(file) : "";
+    if (problem) clearFileInput();
+    updateFormData({ file: problem ? null : file });
+    setFileError(problem);
     setError("");
   };
 
@@ -27,10 +52,7 @@ export function useFileUpload(onSuccess: () => void) {
       candidateLevel: "",
     });
 
-    const fileInput = document.getElementById(
-      "file-upload",
-    ) as HTMLInputElement;
-    if (fileInput) fileInput.value = "";
+    clearFileInput();
   };
 
   const submitUpload = async () => {
@@ -63,22 +85,18 @@ export function useFileUpload(onSuccess: () => void) {
       resetForm();
       onSuccess();
     } catch (err: any) {
-      let errorMessage = "Erro desconhecido ao processar upload";
+      let fallback = "Não foi possível enviar o currículo. Tente de novo.";
 
-      if (err.response?.data?.message) {
-        errorMessage = err.response.data.message;
-      } else if (err.response?.status === 413) {
-        errorMessage = "Arquivo muito grande. O máximo é 5 MB.";
+      if (err.response?.status === 413) {
+        fallback = "Arquivo muito grande. O máximo é 5 MB.";
       } else if (err.response?.status === 400) {
-        errorMessage = "Arquivo inválido. Certifique-se que é um PDF válido.";
+        fallback = "Arquivo inválido. Confira se é um PDF válido.";
       } else if (err.response?.status === 503) {
-        errorMessage =
-          "Serviço temporariamente indisponível. Tente novamente em alguns minutos.";
-      } else if (err.message === "Network Error") {
-        errorMessage = "Erro de conexão. Verifique sua internet.";
+        fallback =
+          "Serviço temporariamente indisponível. Tente de novo em alguns minutos.";
       }
 
-      setError(errorMessage);
+      setError(requestErrorMessage(err, fallback));
     } finally {
       setLoading(false);
     }
@@ -88,6 +106,7 @@ export function useFileUpload(onSuccess: () => void) {
     formData,
     loading,
     error,
+    fileError,
     handleFileChange,
     updateFormData,
     submitUpload,

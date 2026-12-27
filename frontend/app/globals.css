@@ -26,7 +26,7 @@
     --texto-manchete: clamp(
       min(2.875rem, 12vw),
       0.5rem + 6vw,
-      6rem
+      5.75rem
     );
 
     --margem: clamp(1.25rem, 0.4rem + 3.6vw, 4rem);
@@ -175,7 +175,7 @@
   }
 
   .lendo {
-    animation: ler 2.4s linear infinite;
+    animation: ler 1.5s ease-in-out infinite alternate;
   }
 
   @keyframes escrever {
@@ -188,12 +188,8 @@
   }
 
   @keyframes ler {
-    0% {
-      transform: scaleX(0);
-    }
-    70%,
-    100% {
-      transform: scaleX(1);
+    to {
+      transform: translateX(300%);
     }
   }
 }

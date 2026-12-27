@@ -65,7 +65,7 @@ export const DetailedScores = ({ analysis }: { analysis: AnalysisData }) => {
           </li>
         ))}
       </ul>
-      <p className="max-w-[44rem] px-margem pb-7 text-[0.9375rem] text-lapis">
+      <p className="px-margem pb-7 lg:w-[calc(100%-var(--coluna-margem))] text-[0.9375rem] text-lapis">
         O peso de cada critério na nota geral muda conforme o nível que você
         marcou.
       </p>

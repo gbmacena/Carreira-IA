@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Analysis } from "@/types";
 import { STATUS_LABELS } from "@/constants";
+import { describeFailure } from "@/utils/errors";
 import { formatDate, formatLevel } from "@/utils/format";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/ui/dialog";
@@ -29,6 +30,7 @@ export default function AnalysisHistory({
     <section aria-labelledby="titulo-historico" className="folha">
       <h2
         id="titulo-historico"
+        tabIndex={-1}
         className="border-b px-6 pb-5 pt-8 text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:px-9 sm:pt-10"
       >
         Suas análises
@@ -111,27 +113,36 @@ function AnalysisRow({ analysis, onAskDelete, onShowError }: AnalysisRowProps) {
 
   return (
     <li className="group relative grid border-b last:border-b-0 focus-within:bg-folha-ativa hover:bg-folha-ativa md:grid-cols-[minmax(0,1fr)_13.5rem]">
-      <div className="px-6 pb-2 pt-5 sm:px-9 md:pb-5">
+      <div className="px-6 pb-2 pt-3 sm:px-9 md:pb-4">
         <Link
           href={`/dashboard/analysis/${analysis.id}`}
-          className="font-bold leading-snug [overflow-wrap:anywhere] after:absolute after:inset-0 group-hover:underline"
+          className="flex min-h-11 items-center font-bold leading-snug after:absolute after:inset-0 group-hover:underline"
         >
-          {analysis.fileName}
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {analysis.fileName}
+          </span>
         </Link>
-        <p className="mt-1 text-[0.9375rem] text-lapis">
+        <p className="text-[0.9375rem] text-lapis">
           {formatDate(analysis.createdAt)}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 px-6 pb-3 sm:px-9 md:flex-col md:items-start md:justify-center md:border-l md:px-6 md:py-3">
         <div>
           {status === "COMPLETED" && (
-            <p className="caneta flex items-center gap-2 leading-tight">
-              <Visto />
-              <span className="sr-only">{STATUS_LABELS[status]}. </span>
-              {analysis.estimatedLevel
-                ? formatLevel(analysis.estimatedLevel)
-                : STATUS_LABELS[status]}
-            </p>
+            <>
+              {analysis.estimatedLevel && (
+                <p className="pt-1 text-[0.9375rem] leading-snug text-lapis">
+                  <span className="sr-only">{STATUS_LABELS[status]}. </span>
+                  Nível estimado:
+                </p>
+              )}
+              <p className="caneta flex items-center gap-2 leading-tight">
+                <Visto />
+                {analysis.estimatedLevel
+                  ? formatLevel(analysis.estimatedLevel)
+                  : STATUS_LABELS[status]}
+              </p>
+            </>
           )}
           {status === "FAILED" && (
             <p className="caneta flex items-center gap-2 leading-tight">
@@ -178,6 +189,8 @@ function DeleteDialog({
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(false);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const deletedRef = useRef(false);
 
   const close = () => {
     setError(false);
@@ -190,6 +203,7 @@ function DeleteDialog({
     setError(false);
     try {
       await onDelete(analysis.id);
+      deletedRef.current = true;
       close();
     } catch {
       setError(true);
@@ -202,6 +216,14 @@ function DeleteDialog({
     <Dialogo
       aberto={analysis !== null}
       onAbertoChange={(open) => !open && !deleting && close()}
+      focoInicial={keepRef}
+      onCloseAutoFocus={(event) => {
+        if (!deletedRef.current) return;
+        // A linha sumiu junto com o botão que abriu a janela.
+        event.preventDefault();
+        deletedRef.current = false;
+        document.getElementById("titulo-historico")?.focus();
+      }}
       titulo="Excluir esta análise?"
       descricao={
         <>
@@ -223,7 +245,12 @@ function DeleteDialog({
       <Button onClick={handleDelete} disabled={deleting}>
         {deleting ? "Excluindo..." : "Excluir análise"}
       </Button>
-      <Button variant="outline" onClick={close} disabled={deleting}>
+      <Button
+        ref={keepRef}
+        variant="outline"
+        onClick={close}
+        disabled={deleting}
+      >
         Manter
       </Button>
     </Dialogo>
@@ -238,6 +265,7 @@ function ErrorDialog({
   onClose: () => void;
 }) {
   const [chooseFile, setChooseFile] = useState(false);
+  const failure = describeFailure(analysis?.errorMessage);
 
   return (
     <Dialogo
@@ -249,13 +277,18 @@ function ErrorDialog({
         setChooseFile(false);
         document.getElementById("file-upload")?.focus();
       }}
-      titulo="Este currículo não foi analisado"
+      titulo={failure.title}
       descricao={
         <>
           <p className="[overflow-wrap:anywhere]">{analysis?.fileName}</p>
           <p className="caneta mt-4 [overflow-wrap:anywhere]">
-            {analysis?.errorMessage}
+            {failure.details}
           </p>
+          {failure.original && (
+            <p className="mt-3 text-[0.9375rem] text-lapis [overflow-wrap:anywhere]">
+              Mensagem do servidor: {failure.original}
+            </p>
+          )}
         </>
       }
     >

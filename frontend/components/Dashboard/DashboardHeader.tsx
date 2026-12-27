@@ -13,7 +13,7 @@ export default function DashboardHeader({
   return (
     <Topo destino="/dashboard">
       <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-        <span className="min-w-0 truncate" title={user.name}>
+        <span className="min-w-0 truncate max-[479px]:sr-only" title={user.name}>
           {user.name}
         </span>
         <button

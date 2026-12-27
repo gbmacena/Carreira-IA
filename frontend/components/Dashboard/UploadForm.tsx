@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,10 +18,18 @@ const formatSize = (bytes: number) =>
 
 export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
   const [sent, setSent] = useState(false);
+  const sentRef = useRef<HTMLParagraphElement>(null);
+
+  // O botão apaga ao limpar o formulário; o foco vai para a confirmação.
+  useEffect(() => {
+    if (sent) sentRef.current?.focus();
+  }, [sent]);
+
   const {
     formData,
     loading,
     error,
+    fileError,
     handleFileChange,
     updateFormData,
     submitUpload,
@@ -81,10 +89,20 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
               type="file"
               accept=".pdf"
               onChange={handleFileInputChange}
-              aria-describedby="file-upload-ajuda"
+              aria-describedby={
+                fileError
+                  ? "file-upload-erro file-upload-ajuda"
+                  : "file-upload-ajuda"
+              }
+              aria-invalid={fileError ? true : undefined}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </div>
+          {fileError && (
+            <ErroCaneta id="file-upload-erro" className="mt-2">
+              {fileError}
+            </ErroCaneta>
+          )}
         </div>
 
         <fieldset>
@@ -141,12 +159,30 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
             type="submit"
             className="w-full"
             disabled={loading || !formData.file}
+            aria-describedby={
+              !formData.file && !sent ? "envio-falta-pdf" : undefined
+            }
           >
             {loading ? "Enviando..." : "Enviar para análise"}
           </Button>
-          <p role="status" className="mt-3 text-[0.9375rem] empty:hidden">
-            {sent && "Currículo enviado. Acompanhe na lista de análises."}
-          </p>
+          {!formData.file && !sent && (
+            <p
+              id="envio-falta-pdf"
+              className="mt-3 text-[0.9375rem] leading-snug text-lapis"
+            >
+              Falta escolher o PDF para poder enviar.
+            </p>
+          )}
+          {sent && (
+            <p
+              ref={sentRef}
+              role="status"
+              tabIndex={-1}
+              className="mt-3 font-bold leading-snug"
+            >
+              Currículo enviado. Acompanhe na lista de análises.
+            </p>
+          )}
         </div>
       </form>
     </section>

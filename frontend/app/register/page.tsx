@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { requestErrorMessage } from "@/utils/errors";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Campo } from "@/components/papel/Campo";
 import { ErroCaneta } from "@/components/papel/Caneta";
@@ -48,7 +49,7 @@ export default function RegisterPage() {
     try {
       await registerUser(data.name, data.email, data.password);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Erro ao criar conta");
+      setError(requestErrorMessage(err, "Erro ao criar conta"));
     } finally {
       setLoading(false);
     }
