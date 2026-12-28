@@ -23,10 +23,6 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     try {
-      Logger.info('AuthService', LOGGING_MESSAGES.AUTH_STARTING_REGISTRATION, {
-        email: dto.email,
-      });
-
       const existingUser = await this.findUserByEmail(dto.email);
       if (existingUser) {
         throw new ConflictException(VALIDATION_ERRORS.EMAIL_IN_USE);
@@ -36,8 +32,8 @@ export class AuthService {
       const user = await this.createUser(dto.name, dto.email, hashedPassword);
       const tokens = await this.generateTokens(user.id);
 
-      Logger.info('AuthService', 'Registration completed successfully', {
-        email: dto.email,
+      Logger.info('AuthService', LOGGING_MESSAGES.AUTH_REGISTRATION_SUCCESS, {
+        userId: user.id,
       });
 
       return {
@@ -59,15 +55,11 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     try {
-      Logger.info('AuthService', LOGGING_MESSAGES.AUTH_LOGIN_ATTEMPT, {
-        email: dto.email,
-      });
-
       const user = await this.validateUserCredentials(dto.email, dto.password);
       const tokens = await this.generateTokens(user.id);
 
       Logger.info('AuthService', LOGGING_MESSAGES.AUTH_LOGIN_SUCCESS, {
-        email: dto.email,
+        userId: user.id,
       });
 
       return {
@@ -92,7 +84,7 @@ export class AuthService {
       }
 
       const tokens = await this.generateTokens(payload.sub);
-      Logger.info('AuthService', 'Token refreshed successfully', {
+      Logger.info('AuthService', LOGGING_MESSAGES.AUTH_TOKEN_REFRESHED, {
         userId: payload.sub,
       });
 

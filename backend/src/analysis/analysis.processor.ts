@@ -2,6 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { OnApplicationBootstrap } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { aiLimits } from '../limits/ai-limits.config';
+import { withLogId } from '../shared/utils/log-context.util';
 import { Logger } from '../shared/utils/logger.util';
 import { ANALYSIS_QUEUE, AnalysisQueue, RESCUE_JOB } from './analysis.queue';
 import { AnalyzeJob } from './jobs/analyze.job';
@@ -42,6 +43,6 @@ export class AnalysisProcessor
   async process(job: Job, token?: string): Promise<void> {
     if (job.name === RESCUE_JOB) return this.rescue.run();
     const step = job.name === 'rewrite' ? this.rewriteJob : this.analyzeJob;
-    return step.run(job, token);
+    return withLogId(job.id, () => step.run(job, token));
   }
 }

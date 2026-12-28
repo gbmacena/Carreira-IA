@@ -1,14 +1,18 @@
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { configureApp } from './setup';
-
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppLogger } from './shared/utils/log-context.util';
+import { Logger } from './shared/utils/logger.util';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: new AppLogger(),
+  });
 
   configureApp(app);
+  app.enableShutdownHooks();
 
   const config = new DocumentBuilder()
     .setTitle('Carreira AI API')
@@ -21,11 +25,10 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3001;
   await app.listen(port, '0.0.0.0');
-  console.log(`🚀 Backend running on http://localhost:${port}`);
-  console.log(`📚 Swagger docs em http://localhost:${port}/api`);
+  Logger.info('Main', `API na porta ${port}, documentação em /api`);
 }
 
-bootstrap().catch((err) => {
-  console.error('❌ Error starting application:', err);
+bootstrap().catch((error) => {
+  Logger.error('Main', 'A API não subiu', error);
   process.exit(1);
 });

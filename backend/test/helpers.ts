@@ -9,6 +9,7 @@ import { AppModule } from '../src/app.module';
 import { AuthService } from '../src/auth/auth.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { configureApp } from '../src/setup';
+import { AppLogger } from '../src/shared/utils/log-context.util';
 
 /** Os testes gravam e apagam: só rodam em banco feito para isso. */
 export function requireTestDatabase() {
@@ -45,7 +46,7 @@ export interface TestApp {
 /** A aplicação inteira, com banco e Redis de verdade. Só o Gemini é simulado. */
 export async function startApp(
   gemini: object = {},
-  { keepData = false } = {},
+  { keepData = false, logger }: { keepData?: boolean; logger?: AppLogger } = {},
 ): Promise<TestApp> {
   requireTestDatabase();
   if (!keepData) await clean();
@@ -55,6 +56,7 @@ export async function startApp(
     .useValue(gemini)
     .compile();
   const app = module.createNestApplication<NestExpressApplication>();
+  if (logger) app.useLogger(logger);
   configureApp(app);
   await app.listen(0, '127.0.0.1');
 
