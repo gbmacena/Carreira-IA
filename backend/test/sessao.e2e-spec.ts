@@ -1,4 +1,5 @@
 import { RescueService } from '../src/analysis/rescue.service';
+import { SessionService } from '../src/auth/session.service';
 import { APP_CONFIG } from '../src/shared/config/app.config';
 import { createAccount, startApp, TestApp } from './helpers';
 
@@ -125,6 +126,22 @@ describe('Sessão por cookie (e2e)', () => {
     expect(cookieOf(out)).toMatch(/^carreira_sessao=;/);
     await refresh(otherTab).expect(401);
     await post('/auth/logout').expect(204);
+  });
+
+  it('sair no mesmo instante de uma renovação não deixa sessão viva', async () => {
+    const sessions = t.app.get(SessionService);
+    const alive: number[] = [];
+    for (let round = 0; round < 40; round++) {
+      const { refreshToken } = await sessions.open(account.id);
+      // Pausas diferentes, para a saída cair em cada ponto da renovação.
+      const pause = new Promise((done) => setTimeout(done, (round % 10) * 0.7));
+      await Promise.all([
+        sessions.renew(refreshToken).catch(() => null),
+        pause.then(() => sessions.close(refreshToken)),
+      ]);
+      alive.push(await t.prisma.refreshToken.count());
+    }
+    expect(alive.filter((count) => count > 0)).toEqual([]);
   });
 
   it('recusa cookie ausente, falso ou vencido', async () => {

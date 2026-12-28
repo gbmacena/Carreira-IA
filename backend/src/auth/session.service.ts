@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_CONFIG } from '../shared/config/app.config';
@@ -19,7 +20,11 @@ export class SessionService {
     private readonly jwt: JwtService,
   ) {}
 
-  async open(userId: string, sessionId: string = randomUUID()) {
+  async open(
+    userId: string,
+    sessionId: string = randomUUID(),
+    prisma: Prisma.TransactionClient = this.prisma,
+  ) {
     const accessToken = this.jwt.sign(
       { sub: userId },
       {
@@ -36,7 +41,7 @@ export class SessionService {
         jwtid: randomUUID(),
       },
     );
-    await this.prisma.refreshToken.create({
+    await prisma.refreshToken.create({
       data: {
         token: refreshToken,
         userId,
@@ -51,13 +56,19 @@ export class SessionService {
     const current = await this.find(token);
     const { id, userId, sessionId, user } = current;
 
-    // Só o primeiro uso marca a hora da troca.
-    await this.prisma.refreshToken.updateMany({
-      where: { id, replacedAt: null },
-      data: { replacedAt: new Date() },
+    return this.alone(sessionId, async (prisma) => {
+      // A pessoa pode ter saído depois da busca acima.
+      if (!(await prisma.refreshToken.count({ where: { id } }))) {
+        throw this.invalid();
+      }
+      // Só o primeiro uso marca a hora da troca.
+      await prisma.refreshToken.updateMany({
+        where: { id, replacedAt: null },
+        data: { replacedAt: new Date() },
+      });
+      const tokens = await this.open(userId, sessionId, prisma);
+      return { user, ...tokens };
     });
-    const tokens = await this.open(userId, sessionId);
-    return { user, ...tokens };
   }
 
   /** Encerra a sessão inteira: outra aba pode ter um token mais novo. */
@@ -108,7 +119,23 @@ export class SessionService {
   }
 
   private closeSession(sessionId: string) {
-    return this.prisma.refreshToken.deleteMany({ where: { sessionId } });
+    return this.alone(sessionId, (prisma) =>
+      prisma.refreshToken.deleteMany({ where: { sessionId } }),
+    );
+  }
+
+  /**
+   * Uma mudança por vez em cada sessão. Sem isto, sair durante uma renovação
+   * apagava o token velho e deixava vivo o que estava sendo criado.
+   */
+  private alone<T>(
+    sessionId: string,
+    change: (prisma: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (prisma) => {
+      await prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${sessionId}))`;
+      return change(prisma);
+    });
   }
 
   private invalid() {
