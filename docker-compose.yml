@@ -49,7 +49,7 @@ services:
       # A fila fica com o serviço worker.
       PROCESS_QUEUE: "false"
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      AI_LIMITS: ${AI_LIMITS:-}
     ports:
       - "3001:3001"
     volumes:
@@ -78,7 +78,7 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?defina JWT_REFRESH_SECRET no arquivo .env}
       NODE_ENV: ${NODE_ENV:-development}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      AI_LIMITS: ${AI_LIMITS:-}
     volumes:
       - ./backend:/app
       - /app/node_modules

@@ -22,13 +22,14 @@ const buildFile = (changes: Partial<Express.Multer.File> = {}) =>
 describe('SubmissionService', () => {
   const create = jest.fn();
   const findUnique = jest.fn();
+  const deleteMany = jest.fn();
   const read = jest.fn();
   const add = jest.fn();
-  const limiter = { consume: jest.fn(), refund: jest.fn() };
+  const limits = { charge: jest.fn() };
   const service = new SubmissionService(
-    { analysis: { create, findUnique } } as any,
+    { analysis: { create, findUnique, deleteMany } } as any,
     { read } as any,
-    limiter as any,
+    limits as any,
     { add } as any,
   );
   const submit = (file = buildFile(), fields = {}) =>
@@ -84,7 +85,7 @@ describe('SubmissionService', () => {
       analysis: saved,
       created: false,
     });
-    expect(limiter.consume).not.toHaveBeenCalled();
+    expect(limits.charge).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -97,17 +98,24 @@ describe('SubmissionService', () => {
     expect(new Set(hashes).size).toBe(3);
   });
 
-  it('devolve o envio quando o banco falha', async () => {
+  it('não cobra se o banco falhar', async () => {
     create.mockRejectedValueOnce(new Error('banco fora'));
 
     await expect(submit()).rejects.toThrow('banco fora');
-    expect(limiter.refund).toHaveBeenCalledTimes(1);
+    expect(limits.charge).not.toHaveBeenCalled();
+  });
+
+  it('sem limite, não deixa análise para trás', async () => {
+    limits.charge.mockRejectedValueOnce(new Error('acabou'));
+
+    await expect(submit()).rejects.toThrow('acabou');
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: '1' } });
+    expect(add).not.toHaveBeenCalled();
   });
 
   it('aceita o envio mesmo se só a fila falhar', async () => {
     add.mockRejectedValueOnce(new Error('fila fora'));
 
     await expect(submit()).resolves.toMatchObject({ created: true });
-    expect(limiter.refund).not.toHaveBeenCalled();
   });
 });

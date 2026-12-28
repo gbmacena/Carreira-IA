@@ -5,7 +5,7 @@ import * as path from 'path';
 import { AnalysisProcessor } from '../src/analysis/analysis.processor';
 import { RescueService } from '../src/analysis/rescue.service';
 import { AiError } from '../src/shared/errors/ai-error';
-import { analysisAnswer } from './gemini-falso';
+import { analysisAnswer, geminiAnswer } from './gemini-falso';
 import {
   Account,
   createAccount,
@@ -28,18 +28,23 @@ function gate() {
 }
 
 describe('Análises (e2e)', () => {
-  const analyze = jest.fn();
+  const generate = jest.fn();
   let t: TestApp;
   let queue: Queue;
   let account: Account;
 
   beforeAll(async () => {
-    process.env.AI_LIMITS = JSON.stringify({ retryDelaysMs: [50, 50] });
-    t = await startApp({ analyze });
+    process.env.AI_LIMITS = JSON.stringify({
+      retryDelaysMs: [50, 50],
+      // Um modelo e sem ritmo, para contar as tentativas da fila.
+      steps: { analyze: { models: ['gemini-3.5-flash-lite'] } },
+      models: { 'gemini-3.5-flash-lite': { perMinute: 1000 } },
+    });
+    t = await startApp({ generate });
     queue = t.app.get(getQueueToken('analysis'));
   });
   beforeEach(async () => {
-    analyze.mockReset().mockResolvedValue(analysisAnswer());
+    generate.mockReset().mockResolvedValue(geminiAnswer());
     account = await createAccount(t);
   });
   afterAll(async () => {
@@ -80,7 +85,7 @@ describe('Análises (e2e)', () => {
       resume: null,
       waitingUntil: null,
     });
-    const prompt = analyze.mock.calls[0][0];
+    const { prompt } = generate.mock.calls[0][0];
     expect(prompt).toContain('Rota Clara Sistemas\tmar. 2023 – atual');
     expect(prompt).toContain('[nome oculto]');
     expect(prompt).not.toMatch(/marina|90000-0000/i);
@@ -116,7 +121,9 @@ describe('Análises (e2e)', () => {
   });
 
   it('guarda nota zero como zero', async () => {
-    analyze.mockResolvedValue({ ...analysisAnswer(), atsScore: 0 });
+    generate.mockResolvedValue(
+      geminiAnswer({ ...analysisAnswer(), atsScore: 0 }),
+    );
     const { body } = await send();
     expect((await waitFor(body.id, 'COMPLETED')).atsScore).toBe(0);
   });
@@ -153,7 +160,7 @@ describe('Análises (e2e)', () => {
 
       expect([body.message].flat().join()).toContain(message);
       expect(await count()).toBe(0);
-      expect(analyze).not.toHaveBeenCalled();
+      expect(generate).not.toHaveBeenCalled();
     });
 
     it('pede login', async () => {
@@ -170,7 +177,7 @@ describe('Análises (e2e)', () => {
       const second = await send().expect(200);
       expect(second.body.id).toBe(first.body.id);
       await emptyQueue();
-      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(generate).toHaveBeenCalledTimes(1);
     });
 
     it('vários envios iguais ao mesmo tempo viram uma análise só', async () => {
@@ -184,7 +191,7 @@ describe('Análises (e2e)', () => {
       expect(new Set(answers.map(({ body }) => body.id)).size).toBe(1);
       await waitFor(answers[0].body.id, 'COMPLETED');
       await emptyQueue();
-      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(generate).toHaveBeenCalledTimes(1);
     });
 
     it('com outra vaga ou de outra pessoa, é outra análise', async () => {
@@ -221,9 +228,9 @@ describe('Análises (e2e)', () => {
 
     it('no meio da análise: o trabalho termina quieto e nada volta', async () => {
       const { open, opened } = gate();
-      analyze.mockImplementation(async () => {
+      generate.mockImplementation(async () => {
         await opened;
-        return analysisAnswer();
+        return geminiAnswer();
       });
       const { body } = await send().expect(201);
       await waitFor(body.id, 'PROCESSING');
@@ -234,14 +241,14 @@ describe('Análises (e2e)', () => {
 
       expect(await row(body.id)).toBeNull();
       expect(failed).not.toHaveBeenCalled();
-      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(generate).toHaveBeenCalledTimes(1);
       await get(body.id).expect(404);
       await remove(body.id).expect(404);
     });
 
     it('no meio, com a IA falhando depois: não tenta de novo', async () => {
       const { open, opened } = gate();
-      analyze.mockImplementation(async () => {
+      generate.mockImplementation(async () => {
         await opened;
         throw new AiError('busy');
       });
@@ -252,13 +259,16 @@ describe('Análises (e2e)', () => {
       open();
       await emptyQueue();
       expect(failed).not.toHaveBeenCalled();
-      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(generate).toHaveBeenCalledTimes(1);
     });
 
     it('na espera de nova tentativa: tira o trabalho da fila', async () => {
       const before = process.env.AI_LIMITS;
-      process.env.AI_LIMITS = JSON.stringify({ retryDelaysMs: [60_000] });
-      analyze.mockRejectedValue(new AiError('busy'));
+      process.env.AI_LIMITS = JSON.stringify({
+        ...JSON.parse(before),
+        retryDelaysMs: [60_000],
+      });
+      generate.mockRejectedValue(new AiError('busy'));
       const { body } = await send().expect(201);
       const job = () => queue.getJob(`${body.id}-analyze`);
       await until(async () => (await job())?.isDelayed());
@@ -272,7 +282,7 @@ describe('Análises (e2e)', () => {
   describe('novas tentativas', () => {
     it('só mostra falha na última, e o mesmo currículo pode voltar', async () => {
       const seen: string[] = [];
-      analyze.mockImplementation(async () => {
+      generate.mockImplementation(async () => {
         const { id } = await t.prisma.analysis.findFirst({
           where: { userId: account.id },
         });
@@ -290,28 +300,28 @@ describe('Análises (e2e)', () => {
         contentHash: null,
       });
 
-      analyze.mockReset().mockResolvedValue(analysisAnswer());
+      generate.mockReset().mockResolvedValue(geminiAnswer());
       const again = await send().expect(201);
       expect(again.body.id).not.toBe(body.id);
       await waitFor(again.body.id, 'COMPLETED');
     });
 
     it('termina se a segunda tentativa der certo', async () => {
-      analyze.mockRejectedValueOnce(new AiError('busy'));
+      generate.mockRejectedValueOnce(new AiError('busy'));
       const { body } = await send().expect(201);
 
       const done = await waitFor(body.id, 'COMPLETED');
       expect(done.errorMessage).toBeNull();
-      expect(analyze).toHaveBeenCalledTimes(2);
+      expect(generate).toHaveBeenCalledTimes(2);
     });
 
     it('não insiste em texto bloqueado', async () => {
-      analyze.mockRejectedValue(new AiError('blocked'));
+      generate.mockRejectedValue(new AiError('blocked'));
       const { body } = await send().expect(201);
 
       await waitFor(body.id, 'FAILED');
       await emptyQueue();
-      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(generate).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -344,7 +354,7 @@ describe('Análises (e2e)', () => {
       expect((await waitFor(id, 'FAILED')).errorMessage).toContain(
         'interrompida',
       );
-      expect(analyze).not.toHaveBeenCalled();
+      expect(generate).not.toHaveBeenCalled();
     });
 
     it('encerra a que é de antes de o texto ficar no banco', async () => {

@@ -5,12 +5,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
+import { PersonLimitService } from '../limits/person-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PdfReaderService } from '../resume/pdf-reader.service';
 import { buildResumeText, ResumeText } from '../resume/resume-text';
 import { APP_CONFIG } from '../shared/config/app.config';
 import { VALIDATION_ERRORS } from '../shared/config/constants.config';
-import { RateLimiterService } from '../shared/services/rate-limiter.service';
 import { Logger } from '../shared/utils/logger.util';
 import { AnalysisQueue } from './analysis.queue';
 import { PROMPT_VERSION } from './config/prompts.config';
@@ -34,7 +34,7 @@ export class SubmissionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pdfReader: PdfReaderService,
-    private readonly rateLimiter: RateLimiterService,
+    private readonly limits: PersonLimitService,
     private readonly queue: AnalysisQueue,
   ) {}
 
@@ -51,19 +51,33 @@ export class SubmissionService {
     const same = await this.findSame(userId, contentHash);
     if (same) return { analysis: same, created: false };
 
-    // Só conta o que pode ser analisado e ainda não foi.
-    this.rateLimiter.consume(userId);
+    const now = new Date();
     let analysis: CreatedAnalysis;
     try {
-      analysis = await this.create(userId, file, fields, text, contentHash);
+      analysis = await this.create(
+        userId,
+        file,
+        fields,
+        text,
+        contentHash,
+        now,
+      );
     } catch (error) {
-      this.rateLimiter.refund(userId);
       if (error?.code !== 'P2002') throw error;
 
       // Dois envios iguais ao mesmo tempo: vale o que gravou primeiro.
       const first = await this.findSame(userId, contentHash);
       if (first) return { analysis: first, created: false };
       throw new ConflictException(VALIDATION_ERRORS.SUBMISSION_CONFLICT);
+    }
+
+    // Cobra depois de gravar: quem perde a corrida entre envios iguais não
+    // chega aqui, e nunca há cobrança sem análise.
+    try {
+      await this.limits.charge(userId, now);
+    } catch (error) {
+      await this.prisma.analysis.deleteMany({ where: { id: analysis.id } });
+      throw error;
     }
 
     try {
@@ -122,6 +136,7 @@ export class SubmissionService {
     { jobDescription, candidateLevel }: CreateAnalysisDto,
     { hidden, contact }: ResumeText,
     contentHash: string,
+    createdAt: Date,
   ): Promise<CreatedAnalysis> {
     return this.prisma.analysis.create({
       data: {
@@ -134,6 +149,8 @@ export class SubmissionService {
         promptVersion: PROMPT_VERSION,
         sourceLines: hidden,
         contact: { ...contact },
+        // O dia da cobrança: é para ele que o limite volta, se falhar.
+        createdAt,
       },
       select: CREATED_FIELDS,
     });

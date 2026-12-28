@@ -98,10 +98,7 @@ export const requestErrorMessage = (err: any, fallback: string): string => {
   const message = err?.response?.data?.message;
 
   if (message) {
-    return (Array.isArray(message) ? message.join(". ") : String(message))
-      .replace(/em aproximadamente (\d+) hora\(s\)/, (_, hours) =>
-        hours === "1" ? "em cerca de 1 hora" : `em cerca de ${hours} horas`,
-      );
+    return Array.isArray(message) ? message.join(". ") : String(message);
   }
 
   if (err?.code === "ECONNABORTED") {

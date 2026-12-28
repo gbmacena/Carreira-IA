@@ -86,7 +86,7 @@ Preencha no `.env`:
 docker-compose up -d
 ```
 
-O site abre em `http://localhost:3000` e a documentação da API em `http://localhost:3001/api`. Cada conta pode enviar até 5 currículos por dia.
+O site abre em `http://localhost:3000` e a documentação da API em `http://localhost:3001/api`. Cada conta pode enviar até 3 currículos por dia.
 
 ### Sem Docker para o código
 

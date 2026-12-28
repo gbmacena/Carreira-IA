@@ -27,6 +27,8 @@ export const VALIDATION_ERRORS = {
   REGISTRATION_FAILED: 'Falha no registro do usuário',
   INVALID_CREDENTIALS: 'Email ou senha incorretos',
   INVALID_TOKEN: 'Token inválido ou expirado',
+  SERVICE_UNAVAILABLE:
+    'O serviço está fora do ar agora. Tente de novo em alguns minutos.',
   AI_INVALID_RESPONSE: 'Falha ao processar análise com IA',
   AI_BLOCKED: 'O filtro de segurança da IA recusou o texto',
   AI_LIMIT_REACHED: 'Limite de análises atingido. Tente novamente mais tarde.',

@@ -23,7 +23,7 @@ const ANTES_DE_ENVIAR = [
     "A espera",
     "A análise entra numa fila e pode levar alguns minutos. Você pode fechar a página e voltar depois.",
   ],
-  ["O limite", "Cada conta envia até 5 currículos a cada 24 horas."],
+  ["O limite", "Cada conta envia até 3 currículos por dia. PDF que não deu para ler não conta."],
   [
     "Quem lê",
     "Um modelo de inteligência artificial, não uma pessoa. Use os comentários como segunda opinião e confira antes de mudar o currículo.",

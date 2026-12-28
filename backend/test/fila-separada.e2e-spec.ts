@@ -1,17 +1,17 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { analysisAnswer } from './gemini-falso';
+import { geminiAnswer } from './gemini-falso';
 import { createAccount, sendResume, startApp, TestApp, until } from './helpers';
 import { buildPdf } from './pdf';
 
 describe('API sem worker (e2e)', () => {
-  const analyze = jest.fn().mockResolvedValue(analysisAnswer());
+  const generate = jest.fn().mockResolvedValue(geminiAnswer());
   let api: TestApp;
   let worker: TestApp;
 
   beforeAll(async () => {
     process.env.PROCESS_QUEUE = 'false';
-    api = await startApp({ analyze });
+    api = await startApp({ generate });
   });
   afterAll(async () => {
     delete process.env.PROCESS_QUEUE;
@@ -34,7 +34,7 @@ describe('API sem worker (e2e)', () => {
     expect(await queue.getWaitingCount()).toBe(1);
 
     delete process.env.PROCESS_QUEUE;
-    worker = await startApp({ analyze }, { keepData: true });
+    worker = await startApp({ generate }, { keepData: true });
     await until(async () => (await status()) === 'COMPLETED');
   });
 });

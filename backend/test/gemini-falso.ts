@@ -27,3 +27,12 @@ export const analysisAnswer = (withJob = false) => ({
     },
   }),
 });
+
+/** O que o GeminiService devolve. */
+export const geminiAnswer = (content: unknown = analysisAnswer()) => ({
+  complete: true,
+  text: JSON.stringify(content),
+  inputTokens: 100,
+  outputTokens: 50,
+  thoughtTokens: 10,
+});

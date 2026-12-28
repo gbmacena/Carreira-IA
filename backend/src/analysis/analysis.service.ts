@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { unlink } from 'fs/promises';
+import { aiLimits } from '../limits/ai-limits.config';
+import { PersonLimitService } from '../limits/person-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ANALYSIS_STATUS,
@@ -41,6 +43,7 @@ export class AnalysisService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: AnalysisQueue,
+    private readonly limits: PersonLimitService,
   ) {}
 
   async list(userId: string): Promise<AnalysisSummary[]> {
@@ -86,8 +89,15 @@ export class AnalysisService {
     if (analysis.filePath) await this.removeOldFile(analysis.filePath);
   }
 
-  /** Encerra uma análise que não vai terminar. False se ela não existe mais. */
-  async fail(id: string, errorMessage: string): Promise<boolean> {
+  /**
+   * Encerra uma análise que não vai terminar e devolve à pessoa as chamadas
+   * que ela não recebeu. False se a análise não existe mais.
+   */
+  async fail(
+    id: string,
+    errorMessage: string,
+    callsToRefund = aiLimits().person.callsPerResume,
+  ): Promise<boolean> {
     const { count } = await this.prisma.analysis.updateMany({
       where: {
         id,
@@ -103,7 +113,21 @@ export class AnalysisService {
         contact: Prisma.DbNull,
       },
     });
-    return count > 0;
+    // Só quem mudou o status devolve: assim nunca volta em dobro.
+    const analysis =
+      count > 0 &&
+      (await this.prisma.analysis.findUnique({
+        where: { id },
+        select: { userId: true, createdAt: true },
+      }));
+    if (!analysis) return false;
+
+    await this.limits.refund(
+      analysis.userId,
+      analysis.createdAt,
+      callsToRefund,
+    );
+    return true;
   }
 
   /** Análises antigas ainda têm o PDF no disco. */

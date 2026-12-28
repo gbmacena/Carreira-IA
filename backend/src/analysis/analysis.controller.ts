@@ -25,6 +25,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiPayloadTooLargeResponse,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -90,6 +91,7 @@ export class AnalysisController {
   @ApiTooManyRequestsResponse({
     description: 'Limite de envios. `Retry-After` traz a espera em segundos.',
   })
+  @ApiServiceUnavailableResponse({ description: 'O Redis não respondeu.' })
   async create(
     @CurrentUser() user: UserPayload,
     @UploadedFile() file: Express.Multer.File,

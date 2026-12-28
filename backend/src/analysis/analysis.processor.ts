@@ -1,14 +1,14 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { OnApplicationBootstrap } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { Job, UnrecoverableError } from 'bullmq';
+import { Analysis, Prisma } from '@prisma/client';
+import { DelayedError, Job, UnrecoverableError } from 'bullmq';
 import { aiLimits } from '../limits/ai-limits.config';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ANALYSIS_STATUS,
   VALIDATION_ERRORS,
 } from '../shared/config/constants.config';
-import { AiError } from '../shared/errors/ai-error';
+import { AiError, NoQuotaError } from '../shared/errors/ai-error';
 import { Logger } from '../shared/utils/logger.util';
 import { AIService } from './ai.service';
 import { ANALYSIS_QUEUE, AnalysisQueue, RESCUE_JOB } from './analysis.queue';
@@ -51,12 +51,15 @@ export class AnalysisProcessor
     this.queue.scheduleRescue().catch(report);
   }
 
-  async process(job: Job): Promise<void> {
+  async process(job: Job, token?: string): Promise<void> {
     if (job.name === RESCUE_JOB) return this.rescue.run();
-    return this.analyze(job);
+    return this.analyze(job, token);
   }
 
-  private async analyze(job: Job<{ analysisId: string }>): Promise<void> {
+  private async analyze(
+    job: Job<{ analysisId: string }>,
+    token: string,
+  ): Promise<void> {
     const { analysisId } = job.data;
     const { count } = await this.prisma.analysis.updateMany({
       where: {
@@ -79,14 +82,20 @@ export class AnalysisProcessor
     }
 
     try {
-      const result = await this.aiService.analyzeResume(
-        (analysis.sourceLines as string[]).join('\n'),
-        analysis.candidateLevel,
-        analysis.jobDescription,
-      );
+      const result = await this.aiService.analyzeResume({
+        analysisId,
+        userId: analysis.userId,
+        resumeText: (analysis.sourceLines as string[]).join('\n'),
+        candidateLevel: analysis.candidateLevel,
+        jobDescription: analysis.jobDescription,
+      });
       await this.saveResult(analysisId, result);
     } catch (error) {
-      await this.handleFailure(job, error);
+      if (error instanceof NoQuotaError) {
+        await this.waitForQuota(job, token, analysis, error);
+      } else {
+        await this.handleFailure(job, error);
+      }
     }
   }
 
@@ -112,6 +121,24 @@ export class AnalysisProcessor
     });
   }
 
+  /** Espera na fila sem gastar tentativa. */
+  private async waitForQuota(
+    job: Job,
+    token: string,
+    { id, createdAt }: Analysis,
+    { until, dayIsOver, message }: NoQuotaError,
+  ): Promise<void> {
+    if (Date.now() - createdAt.getTime() >= aiLimits().maxQuotaWaitMs) {
+      await this.analyses.fail(id, message);
+      return;
+    }
+
+    if (await this.backToWaiting(id, dayIsOver ? until : null)) {
+      await job.moveToDelayed(until.getTime(), token);
+      throw new DelayedError();
+    }
+  }
+
   /** Só a última tentativa vira falha na tela; antes dela, volta a esperar. */
   private async handleFailure(job: Job, error: any): Promise<void> {
     const { analysisId } = job.data;
@@ -130,6 +157,7 @@ export class AnalysisProcessor
           error instanceof AiError
             ? error.message
             : VALIDATION_ERRORS.ANALYSIS_FAILED,
+          this.callsToRefund(error),
         )
       : await this.backToWaiting(analysisId);
 
@@ -137,10 +165,20 @@ export class AnalysisProcessor
     throw permanent ? new UnrecoverableError(error.message) : error;
   }
 
-  private async backToWaiting(id: string): Promise<boolean> {
+  /** Texto recusado pelo filtro da IA gastou a chamada; o resto é falha nossa. */
+  private callsToRefund(error: any): number {
+    const { callsPerResume } = aiLimits().person;
+    const blocked = error instanceof AiError && error.kind === 'blocked';
+    return blocked ? callsPerResume - 1 : callsPerResume;
+  }
+
+  private async backToWaiting(
+    id: string,
+    waitingUntil: Date | null = null,
+  ): Promise<boolean> {
     const { count } = await this.prisma.analysis.updateMany({
       where: { id, status: ANALYSIS_STATUS.PROCESSING },
-      data: { status: ANALYSIS_STATUS.PENDING },
+      data: { status: ANALYSIS_STATUS.PENDING, waitingUntil },
     });
     return count > 0;
   }

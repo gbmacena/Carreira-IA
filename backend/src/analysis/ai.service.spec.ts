@@ -1,96 +1,100 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { analysisAnswer } from '../../test/gemini-falso';
 import { AIService } from './ai.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
-import { GeminiService } from './services/gemini.service';
+
+const resume = {
+  analysisId: 'a1',
+  userId: 'u1',
+  resumeText: 'Texto do currículo',
+};
 
 describe('AIService', () => {
-  let service: AIService;
-  let promptBuilderService: jest.Mocked<PromptBuilderService>;
-  let scoreCalculationService: jest.Mocked<ScoreCalculationService>;
-  let geminiService: jest.Mocked<GeminiService>;
+  /** Faz o papel do runner: entrega o texto da IA a quem confere. */
+  const run = jest.fn();
+  const service = new AIService(
+    { run } as any,
+    new PromptBuilderService(),
+    new ScoreCalculationService(),
+  );
+  const answer = (value: unknown) =>
+    run.mockImplementation(async ({ parse }) =>
+      parse(typeof value === 'string' ? value : JSON.stringify(value)),
+    );
 
-  beforeEach(async () => {
-    const mockPromptBuilder = {
-      buildGeneralAnalysisPrompt: jest.fn(),
-      buildJobSpecificAnalysisPrompt: jest.fn(),
-    };
-    const mockScoreCalculation = {
-      calculateOverallScore: jest.fn(),
-    };
-    const mockGemini = {
-      analyze: jest.fn(),
-    };
+  beforeEach(() => run.mockReset());
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AIService,
-        {
-          provide: PromptBuilderService,
-          useValue: mockPromptBuilder,
-        },
-        {
-          provide: ScoreCalculationService,
-          useValue: mockScoreCalculation,
-        },
-        {
-          provide: GeminiService,
-          useValue: mockGemini,
-        },
-      ],
-    }).compile();
-
-    service = module.get<AIService>(AIService);
-    promptBuilderService = module.get(PromptBuilderService);
-    scoreCalculationService = module.get(ScoreCalculationService);
-    geminiService = module.get(GeminiService);
-  });
-
-  it('deve estar definido', () => {
-    expect(service).toBeDefined();
-  });
-
-  describe('analyzeResume', () => {
-    it('deve analisar currículo sem descrição de vaga', async () => {
-      promptBuilderService.buildGeneralAnalysisPrompt.mockReturnValue('prompt');
-      geminiService.analyze.mockResolvedValue({
-        scores: {},
-        overallScore: 0,
-      } as any);
-      scoreCalculationService.calculateOverallScore.mockReturnValue(85);
-
-      const result = await service.analyzeResume('texto do currículo');
-
-      expect(result.overallScore).toBe(85);
-      expect(
-        promptBuilderService.buildGeneralAnalysisPrompt,
-      ).toHaveBeenCalled();
-      expect(geminiService.analyze).toHaveBeenCalledWith('prompt');
-      expect(scoreCalculationService.calculateOverallScore).toHaveBeenCalled();
+  it('calcula a nota geral com os pesos do nível', async () => {
+    answer(analysisAnswer());
+    const pleno = await service.analyzeResume(resume);
+    const estagio = await service.analyzeResume({
+      ...resume,
+      candidateLevel: 'ESTAGIO',
     });
 
-    it('deve analisar currículo com descrição de vaga', async () => {
-      promptBuilderService.buildJobSpecificAnalysisPrompt.mockReturnValue(
-        'prompt',
-      );
-      geminiService.analyze.mockResolvedValue({
-        scores: {},
-        overallScore: 0,
-        atsScore: 60,
-        jobMatch: { adherencePercentage: 40 },
-      } as any);
-      scoreCalculationService.calculateOverallScore.mockReturnValue(85);
+    expect(pleno.overallScore).toBe(60.2);
+    expect(estagio.overallScore).toBe(65);
+  });
 
-      const result = await service.analyzeResume(
-        'texto do currículo',
-        'JUNIOR',
-        'job desc',
-      );
-
-      expect(result.overallScore).toBe(85);
-      expect(
-        promptBuilderService.buildJobSpecificAnalysisPrompt,
-      ).toHaveBeenCalled();
+  it('aceita nota zero e nível Estágio', async () => {
+    const scores = {
+      formatacao: 0,
+      clareza: 0,
+      experiencia: 0,
+      habilidades: 0,
+      impacto: 0,
+    };
+    answer({
+      ...analysisAnswer(),
+      scores,
+      atsScore: 0,
+      generalSummary: { estimatedLevel: 'ESTAGIO', overallOverview: 'x' },
     });
+
+    await expect(service.analyzeResume(resume)).resolves.toMatchObject({
+      overallScore: 0,
+      atsScore: 0,
+    });
+  });
+
+  it('com vaga, manda a vaga e pede a comparação', async () => {
+    answer(analysisAnswer(true));
+    await service.analyzeResume({ ...resume, jobDescription: 'Vaga Kafka' });
+
+    const [{ prompt, schema, step }] = run.mock.calls[0];
+    expect(step).toBe('analyze');
+    expect(prompt).toContain('Vaga Kafka');
+    expect(prompt).toContain('Texto do currículo');
+    expect(schema.required).toContain('jobMatch');
+  });
+
+  it.each([
+    ['texto que não é JSON', 'desculpe, não posso'],
+    ['texto no lugar de lista', { ...analysisAnswer(), strengths: 'texto' }],
+    ['lista com objeto', { ...analysisAnswer(), suggestions: [{ a: 1 }] }],
+    ['sem notas', { ...analysisAnswer(), scores: undefined }],
+    [
+      'nota acima de 100',
+      {
+        ...analysisAnswer(),
+        scores: { ...analysisAnswer().scores, impacto: 500 },
+      },
+    ],
+    [
+      'nível desconhecido',
+      { ...analysisAnswer(), generalSummary: { estimatedLevel: 'MESTRE' } },
+    ],
+  ])('recusa resposta: %s', async (_, value) => {
+    answer(value);
+    await expect(service.analyzeResume(resume)).rejects.toMatchObject({
+      kind: 'invalid',
+    });
+  });
+
+  it('recusa análise de vaga sem a comparação', async () => {
+    answer(analysisAnswer());
+    await expect(
+      service.analyzeResume({ ...resume, jobDescription: 'Vaga' }),
+    ).rejects.toMatchObject({ kind: 'invalid' });
   });
 });
