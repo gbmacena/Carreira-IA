@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_CONFIG } from '../shared/config/app.config';
 import { VALIDATION_ERRORS } from '../shared/config/constants.config';
@@ -11,7 +11,8 @@ const USER_FIELDS = { id: true, name: true, email: true } as const;
 
 /**
  * Cada login abre uma sessão. O token de renovação é trocado a cada uso, e os
- * tokens da mesma sessão levam o mesmo `sessionId`.
+ * tokens da mesma sessão levam o mesmo `sessionId`. O banco guarda só o hash:
+ * quem copiar o banco não consegue entrar na conta de ninguém.
  */
 @Injectable()
 export class SessionService {
@@ -43,7 +44,7 @@ export class SessionService {
     );
     await prisma.refreshToken.create({
       data: {
-        token: refreshToken,
+        tokenHash: this.hash(refreshToken),
         userId,
         sessionId,
         expiresAt: new Date(Date.now() + APP_CONFIG.JWT_REFRESH_EXPIRATION_MS),
@@ -75,7 +76,7 @@ export class SessionService {
   async close(token: string | undefined): Promise<void> {
     if (!token) return;
     const record = await this.prisma.refreshToken.findUnique({
-      where: { token },
+      where: { tokenHash: this.hash(token) },
     });
     if (record) await this.closeSession(record.sessionId);
   }
@@ -90,7 +91,7 @@ export class SessionService {
     if (!token || !this.isSigned(token)) throw this.invalid();
 
     const record = await this.prisma.refreshToken.findUnique({
-      where: { token },
+      where: { tokenHash: this.hash(token) },
       include: { user: { select: USER_FIELDS } },
     });
     if (!record || record.expiresAt < new Date()) throw this.invalid();
@@ -107,6 +108,11 @@ export class SessionService {
       throw this.invalid();
     }
     return record;
+  }
+
+  /** O token já é longo e aleatório, então não precisa de um hash lento. */
+  private hash(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   private isSigned(token: string): boolean {
