@@ -8,6 +8,10 @@ Envie seu currículo em PDF e receba uma nota por critério, perguntas sobre o q
 
 ## Telas
 
+### Notas
+
+![Nota geral 63 circulada e as notas de formatação, clareza, experiência, habilidades e impacto](previews/score.png)
+
 ### Perguntas
 
 ![Perguntas sobre o currículo, com a frase de origem ao lado de cada uma](previews/questions.png)
