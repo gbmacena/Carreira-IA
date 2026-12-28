@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { NoNullCharacterPipe } from './shared/pipes/no-null-character.pipe';
 import { requestId } from './shared/utils/log-context.util';
 
 const DEFAULT_ORIGINS = 'http://localhost:3000,https://carreira-ia.vercel.app';
@@ -13,6 +14,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0);
 
   app.useGlobalPipes(
+    new NoNullCharacterPipe(),
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,

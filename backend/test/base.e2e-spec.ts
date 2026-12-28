@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { REDIS } from '../src/redis/redis.module';
-import { startApp, TestApp } from './helpers';
+import { createAccount, sendResume, startApp, TestApp } from './helpers';
+import { buildPdf } from './pdf';
 
 describe('Base (e2e)', () => {
   let t: TestApp;
@@ -45,6 +46,37 @@ describe('Base (e2e)', () => {
   });
 
   // Fica por último: derruba a conexão com o Redis.
+  it('caractere nulo é recusado em qualquer entrada, sem erro 500', async () => {
+    const { token } = await createAccount(t);
+    const bearer = { type: 'bearer' } as const;
+    const answers = {
+      cadastro: await t.http().post('/auth/register').send({
+        name: 'Ana\u0000 Lima',
+        email: 'ana.nula@example.com',
+        password: 'senha-de-teste',
+      }),
+      vaga: await sendResume(t, { id: '', token }, buildPdf([['Ana Lima']]), {
+        jobDescription: 'Vaga\u0000 de vendas',
+      }),
+      rota: await t.http().get('/analyses/%00').auth(token, bearer),
+      curriculo: await t
+        .http()
+        .get('/analyses/a%00/resume')
+        .auth(token, bearer),
+      resposta: await t
+        .http()
+        .patch('/analyses/a/resume/items/b')
+        .auth(token, bearer)
+        .send({ decision: 'EDITED', editedText: 'Fiz\u0000' }),
+    };
+    expect(
+      Object.entries(answers).filter(([, { status }]) => status !== 400),
+    ).toEqual([]);
+    expect(answers.vaga.body.message).toBe(
+      'O texto tem um caractere inválido. Apague e digite de novo.',
+    );
+  });
+
   it('/health confere banco e Redis e responde 503 se um cair', async () => {
     const { body } = await t.http().get('/health').expect(200);
     expect(body.checks).toEqual({ database: 'ok', redis: 'ok' });

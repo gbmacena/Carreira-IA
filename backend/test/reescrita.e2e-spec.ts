@@ -479,7 +479,7 @@ describe('Currículo novo (e2e)', () => {
       const { body } = await call('patch')
         .send({
           contact: {
-            name: 'Ana Clara\u0000 Lima',
+            name: 'Ana Clara\u0007 Lima',
             email: '',
             links: [{ label: 'GitHub', url: 'https://github.com/exemplo' }],
           },
