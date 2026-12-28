@@ -21,7 +21,7 @@ const SUMMARY_FIELDS = {
   estimatedLevel: true,
   errorMessage: true,
   waitingUntil: true,
-  resume: { select: { status: true } },
+  resume: { select: { status: true, waitingUntil: true } },
 } satisfies Prisma.AnalysisSelect;
 
 const DETAIL_FIELDS = {
@@ -54,6 +54,7 @@ export class AnalysisService {
     });
     return analyses.map(({ resume, ...analysis }) => ({
       ...analysis,
+      waitingUntil: analysis.waitingUntil ?? resume?.waitingUntil ?? null,
       resumeStatus: resume?.status ?? null,
     }));
   }

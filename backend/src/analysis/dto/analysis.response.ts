@@ -32,11 +32,12 @@ class AnalysisBase extends CreatedAnalysis {
   @ApiProperty({
     type: Date,
     ...nullable,
-    description: 'Preenchido quando a análise espera a cota da IA voltar.',
+    description: 'Preenchido enquanto a análise espera a cota da IA.',
   })
   waitingUntil: Date | null;
 }
 
+/** Na lista, `waitingUntil` vale também para o currículo novo. */
 export class AnalysisSummary extends AnalysisBase {
   @ApiProperty({ enum: ResumeStatus, ...nullable })
   resumeStatus: ResumeStatus | null;

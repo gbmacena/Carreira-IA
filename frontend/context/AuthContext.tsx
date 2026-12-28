@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Cookies from "js-cookie";
 import api from "@/lib/api";
 import { User, AuthContextData } from "@/types";
+import { clearAllDrafts } from "@/utils/drafts";
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     Cookies.remove("refreshToken");
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
+    clearAllDrafts();
 
     setUser(null);
 

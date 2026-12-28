@@ -634,6 +634,15 @@ describe('Currículo novo (e2e)', () => {
         const job = await queue.getJob(`${id}-rewrite`);
         expect(await job.isDelayed()).toBe(true);
         expect(rewrite).not.toHaveBeenCalled();
+        const { body } = await t
+          .http()
+          .get('/analyses')
+          .auth(account.token, { type: 'bearer' });
+        expect(body[0]).toMatchObject({
+          status: 'COMPLETED',
+          resumeStatus: 'QUEUED',
+          waitingUntil: waiting.waitingUntil,
+        });
 
         await t
           .http()

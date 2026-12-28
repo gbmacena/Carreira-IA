@@ -1,14 +1,16 @@
 import { useEffect } from "react";
-import { ANALYSIS_STATUS, API_CONFIG } from "@/constants";
-import { Analysis } from "@/types";
+import { API_CONFIG } from "@/constants";
+
+const RUNNING = ["PENDING", "PROCESSING", "QUEUED"];
+
+interface Job {
+  status: string;
+  waitingUntil?: string | null;
+}
 
 /** De quanto em quanto tempo consultar, ou `null` quando já terminou tudo. */
-export const pollingInterval = (analyses: Analysis[]): number | null => {
-  const open = analyses.filter(
-    ({ status }) =>
-      status === ANALYSIS_STATUS.PENDING ||
-      status === ANALYSIS_STATUS.PROCESSING,
-  );
+export const pollingInterval = (jobs: Job[]): number | null => {
+  const open = jobs.filter(({ status }) => RUNNING.includes(status));
   if (!open.length) return null;
 
   return open.every(({ waitingUntil }) => waitingUntil)

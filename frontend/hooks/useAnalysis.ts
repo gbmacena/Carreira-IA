@@ -38,7 +38,15 @@ export function useAnalysis() {
     }
   };
 
-  usePolling(loadHistory, pollingInterval(analyses));
+  usePolling(
+    loadHistory,
+    pollingInterval([
+      ...analyses,
+      ...analyses.flatMap(({ resumeStatus, waitingUntil }) =>
+        resumeStatus ? [{ status: resumeStatus, waitingUntil }] : [],
+      ),
+    ]),
+  );
 
   return {
     analyses,

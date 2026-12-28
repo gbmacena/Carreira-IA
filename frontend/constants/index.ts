@@ -25,3 +25,12 @@ export const STATUS_LABELS = {
   COMPLETED: "Concluída",
   FAILED: "Não deu certo",
 } as const;
+
+/** Situação do currículo novo, na lista de análises. */
+export const RESUME_LABELS = {
+  QUESTIONS: "Falta gerar o currículo novo",
+  QUEUED: "Reescrevendo os trechos...",
+  PROCESSING: "Reescrevendo os trechos...",
+  READY: "Currículo novo pronto",
+  FAILED: "A reescrita não terminou",
+} as const;

@@ -10,6 +10,8 @@ describe("consulta automática", () => {
   it.each([
     ["nada em aberto", [analysis("COMPLETED"), analysis("FAILED")], null],
     ["em leitura", [analysis("PROCESSING")], 3000],
+    ["currículo novo na fila", [{ status: "QUEUED" }], 3000],
+    ["currículo novo pronto", [{ status: "READY" }], null],
     ["esperando a cota", [analysis("PENDING", LATER)], 30000],
     [
       "uma espera a cota e outra está na fila",

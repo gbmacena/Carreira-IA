@@ -51,6 +51,13 @@ describe("limite e espera no painel", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  it("mostra em que ponto está o currículo novo", async () => {
+    const done = { ...waiting, status: "COMPLETED", waitingUntil: null };
+    answers = { "/analyses": [{ ...done, resumeStatus: "QUESTIONS" }] };
+    await open();
+    expect(screen.getByText("Falta gerar o currículo novo")).toBeInTheDocument();
+  });
+
   it("sem resposta de /usage, o painel segue sem o aviso", async () => {
     answers = { "/analyses": [waiting] };
     await open();

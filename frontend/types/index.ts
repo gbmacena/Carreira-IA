@@ -5,6 +5,7 @@ export interface User {
 }
 
 export * from "./analysis";
+export * from "./resume";
 
 export type AnalysisStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 

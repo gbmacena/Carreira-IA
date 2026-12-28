@@ -18,6 +18,7 @@ import { ATSScore } from "@/components/Analysis/ATSScore";
 import { DetailedScores } from "@/components/Analysis/DetailedScores";
 import { ToggleDetailsButton } from "@/components/Analysis/ToggleDetailsButton";
 import { DetailedAnalysis } from "@/components/Analysis/DetailedAnalysis";
+import { NewResume } from "@/components/Resume/NewResume";
 import { LevelDiscrepancyAlert } from "@/components/Analysis/LevelDiscrepancyAlert";
 
 export default function AnalysisDetailPage() {
@@ -88,6 +89,9 @@ export default function AnalysisDetailPage() {
             />
             <div id="analise-completa">
               {showDetails && <DetailedAnalysis analysis={analysis} />}
+            </div>
+            <div className="mt-8">
+              <NewResume analysis={analysis} />
             </div>
           </>
         )}

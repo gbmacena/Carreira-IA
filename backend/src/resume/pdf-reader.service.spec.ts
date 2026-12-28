@@ -87,8 +87,8 @@ describe('PdfReaderService', () => {
 
   it('desiste do PDF que demora', async () => {
     jest.replaceProperty(RESUME_CONFIG, 'READ_TIMEOUT_MS', 1);
-    await expect(service.read(example('03-pleno-full-stack.pdf'))).rejects.toThrow(
-      RESUME_ERRORS.TOO_SLOW,
-    );
+    await expect(
+      service.read(example('03-pleno-full-stack.pdf')),
+    ).rejects.toThrow(RESUME_ERRORS.TOO_SLOW);
   });
 });
