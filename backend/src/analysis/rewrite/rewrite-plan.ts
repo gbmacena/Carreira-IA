@@ -30,7 +30,7 @@ export interface RewriteRequest {
   texto: string;
   cabecalho?: string;
   /** Tempo verbal da frase nova. */
-  tempo?: 'presente' | 'passado';
+  tempo?: 'presente' | 'passado' | 'presente ou passado';
   pergunta?: string;
   resposta?: string;
 }
@@ -61,16 +61,14 @@ export function planRewrite({
       ? hidePersonalData(item.question.answer)
       : null;
     const period = periods.get(item.id) ?? null;
-    const tense = tenseOf(item.originalText) ?? period;
+    const tense = tenseOf(item.originalText);
     return {
       itemId: item.id,
       request: {
         id: `t${index + 1}`,
         ...(!isProfile && item.answerScope && { cabecalho: item.answerScope }),
         texto: item.originalText,
-        ...(tense && {
-          tempo: tense === 'present' ? 'presente' : 'passado',
-        }),
+        ...((tense || period) && { tempo: tenseToWrite(tense, period) }),
         ...(answer && { pergunta: item.question.text, resposta: answer }),
       },
       source: {
@@ -98,6 +96,15 @@ export function planRewrite({
       characters += size;
       return true;
     });
+}
+
+/** Sem verbo no trecho, vale o período; no emprego atual, a tarefa pode já ter acabado. */
+function tenseToWrite(
+  tense: Tense | null,
+  period: Tense | null,
+): RewriteRequest['tempo'] {
+  if (tense) return tense === 'present' ? 'presente' : 'passado';
+  return period === 'present' ? 'presente ou passado' : 'passado';
 }
 
 /** De cada trecho, se o emprego ou projeto dele é atual ou já terminou. */

@@ -85,7 +85,7 @@ describe('tempo do verbo', () => {
         'Ajustei o site',
         'present',
         '',
-        true,
+        false,
       ],
       [
         'substantivo em emprego encerrado',
@@ -182,6 +182,7 @@ describe('tempo do verbo', () => {
     ['Faço entregas', 'Entrego pedidos', 'present'],
     ['Conferência de notas', 'Conferi notas fiscais', 'past'],
     ['Limpeza das salas', 'Limpo as salas', 'present'],
+    ['Desenvolvimento de telas', 'Desenvolvi 12 telas', 'present'],
     ['Venda de planos', 'Vendo planos por telefone', 'present'],
     [
       'Digo aos alunos o que estudar',
@@ -208,7 +209,7 @@ describe('tempo do verbo', () => {
     ['Construí a API', 'Construo a API', 'present'],
     ['Dei aulas', 'Dou aulas', 'past'],
     ['Fazia entregas', 'Faço entregas', 'past'],
-    ['Limpeza das salas', 'Limpei as salas', 'present'],
+    ['Limpeza das salas', 'Limpo as salas', 'past'],
     ['Trouxe clientes', 'Trago clientes novos', 'present'],
     ['Implantei o sistema', 'Implanto o sistema', 'present'],
     ['Atualizei os preços', 'Atualizo os preços', 'present'],

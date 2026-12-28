@@ -104,7 +104,8 @@ export function tenseOf(text: string): Tense | null {
 
 /**
  * "Reduzi" não vira "Reduzo", nem "Cuido" vira "Cuidei". Frase sem verbo, como
- * "Desenvolvimento de telas", segue o período do emprego.
+ * "Desenvolvimento de telas", fica no passado se o emprego acabou. No atual vale
+ * qualquer um: a tarefa pode continuar ou já estar pronta.
  */
 export function changesTense(
   original: string,
@@ -115,7 +116,10 @@ export function changesTense(
   const own = findOwnVerbs(original);
   const said = [...own, ...findOwnVerbs(answer)];
   const allowed = new Set(said.map(({ tense }) => tense));
-  if (!own.length && period) allowed.add(period);
+  if (!own.length && period) {
+    allowed.add('past');
+    if (period === 'present') allowed.add('present');
+  }
 
   return findOwnVerbs(text).some(({ root, tense }) => {
     const same = said.filter((verb) => verb.root === root);

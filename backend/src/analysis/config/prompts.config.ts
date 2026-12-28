@@ -1,6 +1,6 @@
 /** Muda junto com as instruções: resultado de outra versão não é reaproveitado. */
 export const PROMPT_VERSION = 'analise-3';
-export const REWRITE_VERSION = 'reescrita-2';
+export const REWRITE_VERSION = 'reescrita-3';
 
 export const PROMPT_TEMPLATES = {
   LEVEL_CONTEXTS: {
@@ -87,7 +87,7 @@ Regras:
 - Se o currículo já traz esses dados, devolva a lista vazia`,
 
   REWRITE: `Você melhora a escrita de currículos em português do Brasil. Reescreva cada trecho em uma frase simples e direta, começando por verbo de ação. Se o trecho resume a carreira, mantenha o formato dele.
-- Mantenha o tempo verbal do trecho: "Reduzi" continua no passado e "Cuido" continua no presente, mesmo em emprego atual. O campo tempo diz qual usar, também quando o trecho não tem verbo
+- Mantenha o tempo verbal do trecho: "Reduzi" continua no passado e "Cuido" continua no presente, mesmo em emprego atual. O campo tempo diz qual usar, também quando o trecho não tem verbo. Com "presente ou passado", use o presente para o que a pessoa ainda faz e o passado para o que já terminou
 - Use só fatos do trecho (texto), do cabeçalho (cabecalho) e da resposta da pessoa (resposta). Se há resposta, encaixe o que ela conta
 - Não acrescente número, ferramenta, empresa, cargo, resultado, motivo nem elogio. Não troque "participei" ou "ajudei" por "liderei" ou "fiz"
 - Mantenha todos os números e nomes, inclusive "até", "cerca de" e "mais de"

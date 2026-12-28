@@ -64,7 +64,13 @@ describe('planRewrite', () => {
 
   it.each([
     ['Reduzi o prazo', '2023 – atual', 'passado', 'present'],
-    ['Desenvolvimento de telas', '2023 – atual', 'presente', 'present'],
+    [
+      'Desenvolvimento de telas',
+      '2023 – atual',
+      'presente ou passado',
+      'present',
+    ],
+    ['Cuido do caixa', '2023 – atual', 'presente', 'present'],
     ['Desenvolvimento de telas', '2019 – 2021', 'passado', 'past'],
     ['Desenvolvimento de telas', null, undefined, null],
   ])('tempo verbal de "%s" em %s: %s', (text, period, tempo, expected) => {
