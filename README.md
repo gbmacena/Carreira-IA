@@ -41,7 +41,7 @@ Envie seu currículo em PDF e receba uma nota por critério, perguntas sobre o q
 
 ## Decisões técnicas
 
-- **A IA não tem a palavra final.** O código recusa a frase com número, ferramenta, cargo ou resultado que não reconhece no que a pessoa escreveu.
+- **A IA não tem a palavra final.** O código recusa a frase que traz número, ferramenta, cargo ou resultado novo, ou que muda o tempo do verbo.
 - **A IA aponta linhas, não copia o texto.** Ela divide o currículo pelo número de cada linha, e o texto vem sempre do original.
 - **A nota geral é calculada no código.** A IA avalia cada critério, e os pesos mudam com o nível que a pessoa marcou.
 - **A cota é reservada antes da chamada.** Um script no Redis confere e soma de uma vez, e pedidos simultâneos não passam do limite.
@@ -56,7 +56,7 @@ Nome, e-mail, telefone, CPF, CEP e links são trocados por marcadores antes do e
 
 - **Frontend:** Next.js 14, React 18, TypeScript, Tailwind CSS, React Hook Form e Zod
 - **Backend:** NestJS 10, Prisma, PostgreSQL 15, Redis, BullMQ, PDFKit e JWT
-- **IA:** Google Gemini
+- **IA:** Google Gemini, com o 3.5 Flash Lite na leitura e o 3.6 Flash na reescrita
 - **Testes:** Jest e Testing Library
 
 ## Como rodar
