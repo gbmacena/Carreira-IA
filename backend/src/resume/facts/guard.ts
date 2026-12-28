@@ -1,6 +1,8 @@
 import { jobToolsNotIn, namesNotIn, usesMissingKeyword } from './names';
 import { findChanges, findNumbers, NumberFact } from './numbers';
 import { hasRoot, plain, plainWords } from './plain-text';
+import { dropsLetter } from './spelling';
+import { changesTense, Tense } from './tense';
 
 /** Por que a sugestão da IA foi recusada. A tela traduz cada um. */
 export type GuardRule =
@@ -13,6 +15,8 @@ export type GuardRule =
   | 'PRAISE'
   | 'MISSING'
   | 'OFF_TOPIC'
+  | 'TENSE'
+  | 'SPELLING'
   | 'LENGTH';
 
 export interface GuardSource {
@@ -23,6 +27,8 @@ export interface GuardSource {
   head?: string;
   /** No perfil, que resume a carreira, vale o currículo inteiro. */
   wholeResume?: string;
+  /** Emprego atual pede presente; encerrado, passado. Null se não dá para saber. */
+  period?: Tense | null;
   job?: string | null;
   /** Palavras da vaga que não estão no currículo. */
   missingKeywords?: string[];
@@ -203,6 +209,8 @@ export function findInvention(
     ['PRAISE', () => hasPraise(facts, text)],
     ['MISSING', () => losesFact(source.original, text)],
     ['OFF_TOPIC', () => isOffTopic(names, text)],
+    ['TENSE', () => changesTense(source.original, answer, text, source.period)],
+    ['SPELLING', () => dropsLetter(names, text)],
   ];
   return checks.find(([, isBroken]) => isBroken())?.[0] ?? null;
 }
@@ -427,13 +435,14 @@ function isOffTopic(names: string, text: string): boolean {
 /** Pedaços para o negrito: até dois, e só se estiverem mesmo na frase. */
 export function checkStrong(text: string, strong: unknown): string[] {
   if (!Array.isArray(strong)) return [];
-  return [...new Set(strong)]
-    .filter(
-      (part) =>
-        typeof part === 'string' &&
-        part.trim().length > 1 &&
-        part.length < text.length * 0.6 &&
-        text.includes(part),
-    )
+  const simple = text.toLowerCase();
+  const parts = strong.flatMap((part) => {
+    if (typeof part !== 'string' || part.trim().length < 2) return [];
+    // A maiúscula da frase pode ter sido corrigida depois.
+    const at = simple.indexOf(part.toLowerCase());
+    return at < 0 ? [] : [text.slice(at, at + part.length)];
+  });
+  return [...new Set(parts)]
+    .filter((part) => part.length < text.length * 0.6)
     .slice(0, 2);
 }

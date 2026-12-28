@@ -42,6 +42,7 @@ export interface FraseDaTrava {
   head?: string;
   job?: string;
   missingKeywords?: string[];
+  period?: 'present' | 'past';
 }
 type Linha = [
   original: string,
@@ -639,4 +640,213 @@ export const OUTRAS_RUINS = frases([
   ['Trabalhamos na reforma da escola', 'Reformei a escola'],
   ['Criei planilhas', 'Criei planilhas no Google Sheets'],
   ['Criei planilhas', 'Criei planilhas para a Petrobras'],
+]);
+
+/**
+ * O que o Gemini escreveu de verdade (3.6 Flash e 3.5 Flash Lite, 28-12-2026)
+ * sobre os currículos inventados. Sem as frases que ele devolveu iguais.
+ */
+export const REAIS_BOAS = frases([
+  [
+    'Fiz um site para registrar objetos perdidos na faculdade.',
+    'Desenvolvi um site para registrar objetos perdidos na faculdade para umas 60 pessoas da minha turma e das outras.',
+    {
+      answer: 'Umas 60 pessoas da minha turma e das outras',
+      head: `Achados do Campus
+2026`,
+    },
+  ],
+  [
+    'O cadastro usa Python com Flask e banco SQLite.',
+    'Utilizei Python com Flask e banco SQLite no cadastro.',
+    {
+      head: `Achados do Campus
+2026`,
+    },
+  ],
+  [
+    'Desenvolvimento de telas em React.',
+    'Desenvolvo 12 telas do sistema de rastreio em React.',
+    {
+      answer: '12 telas do sistema de rastreio',
+      head: `Transportes Serra Azul mar. 2024 – atual
+Desenvolvedora Front-end Júnior`,
+      period: 'present',
+    },
+  ],
+  [
+    'Ajuste do site para celular.',
+    'Ajusto o site para abrir no celular, só com CSS.',
+    {
+      answer: 'passou a abrir no celular, só com CSS',
+      head: `Transportes Serra Azul mar. 2024 – atual
+Desenvolvedora Front-end Júnior`,
+      period: 'present',
+    },
+  ],
+  [
+    'Manutenção do sistema de rastreio de entregas.',
+    'Faço manutenção do sistema de rastreio de entregas.',
+    {
+      head: `Transportes Serra Azul mar. 2024 – atual
+Desenvolvedora Front-end Júnior`,
+      period: 'present',
+    },
+  ],
+  [
+    'Manutenção do sistema de rastreio de entregas.',
+    'Desenvolvo a manutenção do sistema de rastreio de entregas.',
+    {
+      head: `Transportes Serra Azul mar. 2024 – atual
+Desenvolvedora Front-end Júnior`,
+      period: 'present',
+    },
+  ],
+  [
+    'Desenvolvedora Full Stack com 6 anos de experiência em sistemas de logística e gestão, do banco de dados à tela. Trabalho principalmente com TypeScript, NestJS, React e PostgreSQL.',
+    'Desenvolvedora Full Stack com 6 anos de experiência em sistemas de logística e gestão, do banco de dados à tela, atuando principalmente com TypeScript, NestJS, React e PostgreSQL.',
+  ],
+  [
+    'No emprego atual, cuido do módulo de entregas, usado por 38 transportadoras, e reviso o código de 2 pessoas da equipe.',
+    'Cuido do módulo de entregas, usado por 38 transportadoras, e reviso o código de 2 pessoas da equipe no emprego atual.',
+  ],
+  [
+    'No emprego atual, cuido do módulo de entregas, usado por 38 transportadoras, e reviso o código de 2 pessoas da equipe.',
+    'Cuido do módulo de entregas, usado por 38 transportadoras, e reviso o código de 2 pessoas da equipe.',
+  ],
+  [
+    'Desenvolvedor back-end com 5 anos em sistemas de pagamento. Trabalho com Java, Spring Boot e PostgreSQL.',
+    'Desenvolvedor back-end com 5 anos em sistemas de pagamento, trabalhando com Java, Spring Boot e PostgreSQL.',
+  ],
+  [
+    'Fiz os relatórios mensais de atendimento no Power BI.',
+    'Fazia os relatórios mensais de atendimento no Power BI.',
+    {
+      head: 'Clínica Vila Nova, assistente de dados, 2020 a 2022',
+      period: 'past',
+    },
+  ],
+  [
+    'Conferi os cadastros duplicados de pacientes com consultas em SQL.',
+    'Conferia os cadastros duplicados de pacientes com consultas em SQL.',
+    {
+      head: 'Clínica Vila Nova, assistente de dados, 2020 a 2022',
+      period: 'past',
+    },
+  ],
+  [
+    'Mapa de chuvas do Recife com dados públicos, em Python.',
+    'Crio mapa de chuvas do Recife com dados públicos, em Python.',
+  ],
+  [
+    'Treino a equipe técnica em higiene das mãos.',
+    'Treino cerca de 30 profissionais da equipe técnica por semestre em higiene das mãos.',
+    {
+      answer: 'cerca de 30 por semestre',
+      head: 'Hospital São Gonçalo | Enfermeira de UTI | 05/2021 a atual',
+      period: 'present',
+    },
+  ],
+  [
+    'Vendedor de loja física com 7 anos no varejo de móveis.',
+    'Atuo como vendedor de loja física com 7 anos no varejo de móveis.',
+  ],
+  [
+    'Atendia clientes e montava a vitrine.',
+    'Atendi clientes e montei a vitrine.',
+    { head: 'Casa Buriti 2018 – 2021', period: 'past' },
+  ],
+  [
+    'Ajudo na loja da família com o estoque e as contas.',
+    'Ajudo na loja da família com o estoque e as contas desde 2023.',
+    { answer: 'Desde 2023' },
+  ],
+]);
+
+/** Tempo trocado, palavra errada ou dado perdido. */
+export const REAIS_RUINS = frases([
+  [
+    'Levei a importação de planilhas para uma fila com BullMQ e Redis. Arquivos de até 50 mil linhas deixaram de travar a tela do operador.',
+    'Levo a importação de planilhas para uma fila com BullMQ e Redis, fazendo arquivos de até 50 mil linhas deixarem de travar a tela do operador.',
+    {
+      head: `Rota Clara Sistemas mar. 2023 – atual
+Desenvolvedora Full Stack`,
+      period: 'present',
+    },
+  ],
+  [
+    'Reduzi em até 80% o tempo de fechamento do lote diário, processando as transações em paralelo com Kafka.',
+    'Reduzo em até 80% o tempo de fechamento do lote diário, processando as transações em paralelo com Kafka.',
+    {
+      head: `Desenvolvedor Back-end Pleno
+Pagamentos Ipê | 2023 – atual`,
+      period: 'present',
+    },
+  ],
+  [
+    'Desenvolvi em Spring Boot a API de estorno, que atende 1.200 lojas.',
+    'Desenvolvo em Spring Boot a API de estorno, que atende 1.200 lojas.',
+    {
+      head: `Desenvolvedor Back-end Pleno
+Pagamentos Ipê | 2023 – atual`,
+      period: 'present',
+    },
+  ],
+  [
+    'Defini com 6 equipes o padrão de eventos em Kafka usado pelo cadastro e pela cobrança.',
+    'Defini o padrão de eventos em Kafka com 6 equipes.',
+    {
+      head: `2022 – atual Banco Vereda
+Arquiteta de Software`,
+      period: 'present',
+    },
+  ],
+  [
+    'Liderei 8 pessoas na construção do prontuário eletrônico, hoje em 11 hospitais.',
+    'Liderei 8 pessoas na construção do prontuário eletrônico em 11 hospitais.',
+    {
+      head: `2019 – 2022 Rede Aurora de Hospitais
+Líder Técnica`,
+      period: 'past',
+    },
+  ],
+  [
+    'Desenvolvi o serviço de estoque das 140 lojas em Java e PostgreSQL.',
+    'Desenvolvi o serviço de estoque das 140 lojas.',
+    {
+      head: `2016 – 2019 Magazine Tucano
+Desenvolvedora Sênior`,
+      period: 'past',
+    },
+  ],
+  [
+    'Troquei planilhas enviadas por e-mail por uma carga automática no Airflow.',
+    'Automatizo cargas no Airflow e adianto o relatório das 11h para as 8h.',
+    {
+      answer: 'O relatório que saía às 11h passou a sair às 8h',
+      head: 'Mercado Boa Praia, analista de dados, 2022 até hoje',
+      period: 'present',
+    },
+  ],
+  [
+    'Montei o painel de estoque que as 14 lojas consultam todos os dias.',
+    'Monto o painel de estoque que as 14 lojas consultam todos os dias.',
+    {
+      head: 'Mercado Boa Praia, analista de dados, 2022 até hoje',
+      period: 'present',
+    },
+  ],
+  [
+    'Defini com a equipe comercial como cada indicador é calculado.',
+    'Defino com a equipe comercial como cada indicador é calculado.',
+    {
+      head: 'Mercado Boa Praia, analista de dados, 2022 até hoje',
+      period: 'present',
+    },
+  ],
+  [
+    'Cadastro de clientes para o pós-venda.',
+    'Cadstro clientes para o pós-venda.',
+    { head: 'Móveis Pequi 2021 – atual', period: 'present' },
+  ],
 ]);

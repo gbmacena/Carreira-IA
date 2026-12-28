@@ -10,6 +10,8 @@ const BLOCK_REASONS: Record<string, string> = {
   RESULT: "a sugestão citava um resultado que você não contou.",
   PRAISE: "a sugestão trazia um elogio no lugar de um fato.",
   MISSING: "a sugestão deixava de fora um dado seu.",
+  TENSE: "a sugestão trocava o tempo do verbo: passado por presente, ou o contrário.",
+  SPELLING: "a sugestão tinha uma palavra escrita errada.",
 };
 
 export const blockReason = (rule: string): string =>

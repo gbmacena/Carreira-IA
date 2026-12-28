@@ -87,7 +87,11 @@ describe('Currículo novo (e2e)', () => {
       steps: { rewrite: { models: ['gemini-3.6-flash'] } },
       models: {
         'gemini-3.5-flash-lite': { perMinute: 1000 },
-        'gemini-3.6-flash': { perMinute: 1000, perDay: 1000 },
+        'gemini-3.6-flash': {
+          perMinute: 1000,
+          perDay: 1000,
+          perPersonPerDay: 1000,
+        },
       },
     });
     t = await startApp({ generate });
@@ -208,6 +212,7 @@ describe('Currículo novo (e2e)', () => {
         id: 't1',
         cabecalho: 'Rota Clara | Desenvolvedora | 2023',
         texto: SCREEN,
+        tempo: 'passado',
         pergunta: QUESTIONS[0].text,
         resposta: '40 lojas usam, ligue [telefone oculto]',
       },

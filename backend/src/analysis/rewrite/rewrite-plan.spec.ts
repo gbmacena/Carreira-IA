@@ -61,4 +61,17 @@ describe('planRewrite', () => {
     });
     expect(job.source).not.toHaveProperty('wholeResume');
   });
+
+  it.each([
+    ['Reduzi o prazo', '2023 – atual', 'passado', 'present'],
+    ['Desenvolvimento de telas', '2023 – atual', 'presente', 'present'],
+    ['Desenvolvimento de telas', '2019 – 2021', 'passado', 'past'],
+    ['Desenvolvimento de telas', null, undefined, null],
+  ])('tempo verbal de "%s" em %s: %s', (text, period, tempo, expected) => {
+    const data = resume([{ text: 'Resumo' }, { text }]);
+    data.structure[1].entries[0].period = period;
+    const [, job] = planRewrite(data);
+    expect(job.request.tempo).toBe(tempo);
+    expect(job.source.period).toBe(expected);
+  });
 });

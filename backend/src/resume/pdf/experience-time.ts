@@ -5,6 +5,18 @@ const DATE =
   /(?:(\p{L}{3})\p{L}*\.?(?:\s+de)?[\s/]+|(\d{1,2})\/)?((?:19|20)\d{2})/giu;
 const TODAY = /atual|presente|hoje|momento|current|present/i;
 
+/** Emprego atual, encerrado, ou null quando o período não diz. */
+export function periodTense(
+  period: string | null | undefined,
+  now = new Date(),
+): 'present' | 'past' | null {
+  if (!period) return null;
+  if (TODAY.test(period) || /desde/i.test(period)) return 'present';
+  const years = [...period.matchAll(DATE)].map(([, , , year]) => Number(year));
+  if (years.length > 1) return 'past';
+  return years.length && years[0] < now.getFullYear() ? 'past' : null;
+}
+
 /**
  * Tempo de trabalho somado, em meses. Período que não dá para entender conta
  * como carreira longa: na dúvida, a experiência vem primeiro.

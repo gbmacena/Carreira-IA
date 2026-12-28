@@ -173,7 +173,7 @@ export const CURRICULOS: Curriculo[] = [
                 texto: 'Desenvolvimento de telas em React.',
                 pergunta: ['QUANTITY', 'Quantas telas você desenvolveu?'],
                 resposta: '12 telas do sistema de rastreio',
-                nova: 'Desenvolvi 12 telas em React para o sistema de rastreio.',
+                nova: 'Desenvolvo 12 telas em React para o sistema de rastreio.',
                 forte: ['12 telas'],
               },
               {
@@ -198,7 +198,7 @@ export const CURRICULOS: Curriculo[] = [
                 texto: 'Ajuste do site para celular.',
                 pergunta: ['RESULT', 'O que mudou com o ajuste do site?'],
                 resposta: 'passou a abrir no celular, só com CSS',
-                nova: 'Ajustei o site para celular com CSS.',
+                nova: 'Ajusto o site para celular com CSS.',
               },
             ],
           },
@@ -753,7 +753,7 @@ export const CURRICULOS: Curriculo[] = [
                   'Quantos servidores entram no backup dos scripts?',
                 ],
                 resposta: '18',
-                nova: 'Criei scripts em Bash para o backup de 18 servidores Linux.',
+                nova: 'Crio scripts em Bash para o backup de 18 servidores Linux.',
                 forte: ['18 servidores'],
               },
               {

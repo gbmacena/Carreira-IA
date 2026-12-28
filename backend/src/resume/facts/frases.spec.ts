@@ -4,6 +4,8 @@ import {
   OUTRAS_BOAS,
   OUTRAS_RUINS,
   OUTRAS_VAGAS,
+  REAIS_BOAS,
+  REAIS_RUINS,
   RUINS,
   VAGAS,
 } from '../../../test/frases-da-trava';
@@ -32,6 +34,20 @@ describe('conjunto de frases da trava', () => {
       ({ rule }) => !rule,
     );
     expect(passed).toEqual([]);
+  });
+});
+
+describe('frases que o Gemini escreveu', () => {
+  it('nenhuma boa é recusada', () => {
+    expect(problems(REAIS_BOAS).filter(({ rule }) => rule)).toEqual([]);
+  });
+
+  it('das ruins, só passam as duas que perdem um dado em palavras comuns', () => {
+    const passed = problems(REAIS_RUINS).filter(({ rule }) => !rule);
+    expect(passed.map(({ text }) => text)).toEqual([
+      'Defini o padrão de eventos em Kafka com 6 equipes.',
+      'Liderei 8 pessoas na construção do prontuário eletrônico em 11 hospitais.',
+    ]);
   });
 });
 

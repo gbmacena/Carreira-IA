@@ -4,6 +4,7 @@ import {
   findInvention,
   GuardRule,
 } from '../../resume/facts/guard';
+import { fixCapitals } from '../../resume/facts/spelling';
 import { AiError } from '../../shared/errors/ai-error';
 import { Logger } from '../../shared/utils/logger.util';
 import { REWRITE_VERSION } from '../config/prompts.config';
@@ -70,7 +71,7 @@ export class RewriterService {
     { itemId, source }: PlannedItem,
     answer: { text: string; strong?: unknown },
   ): Suggestion {
-    const text = answer.text.replace(/\s+/g, ' ').trim();
+    const text = fixCapitals(answer.text.replace(/\s+/g, ' ').trim());
     const kept: Suggestion = {
       itemId,
       text: null,
