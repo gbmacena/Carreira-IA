@@ -12,7 +12,8 @@ export const AnalysisHeader = ({
   analysis,
   isCompleted,
 }: AnalysisHeaderProps) => {
-  const score = analysis.overallScore ? Math.round(analysis.overallScore) : null;
+  const score =
+    analysis.overallScore == null ? null : Math.round(analysis.overallScore);
 
   return (
     <div

@@ -2,7 +2,7 @@ import { AnalysisData } from "@/types/analysis";
 import { Regua } from "@/components/papel/Caneta";
 
 export const ATSScore = ({ analysis }: { analysis: AnalysisData }) => {
-  if (!analysis.atsScore) return null;
+  if (analysis.atsScore == null) return null;
 
   const score = Math.round(analysis.atsScore);
 
