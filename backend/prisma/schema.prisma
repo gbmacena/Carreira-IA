@@ -22,7 +22,8 @@ model User {
 
 model RefreshToken {
   id         String    @id @default(uuid())
-  token      String    @unique
+  /// SHA-256 do token. O token inteiro fica só no cookie da pessoa.
+  tokenHash  String    @unique
   userId     String
   /// Um por login. Os tokens trocados continuam na mesma sessão.
   sessionId  String

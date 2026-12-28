@@ -57,6 +57,19 @@ describe('Sessão por cookie (e2e)', () => {
     expect(cookieOf(response)).toMatch(/; HttpOnly; SameSite=Lax$/);
   });
 
+  it('o banco guarda só o hash, que não serve para entrar', async () => {
+    const cookie = pairOf(await login());
+    const token = cookie.split('=')[1];
+    const [row] = await t.prisma.$queryRaw<
+      Record<string, unknown>[]
+    >`SELECT * FROM refresh_tokens`;
+    expect(Object.values(row)).not.toContain(token);
+    expect(row.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+
+    await refresh(`carreira_sessao=${row.tokenHash}`).expect(401);
+    await refresh(cookie).expect(200);
+  });
+
   it('o cadastro também abre a sessão pelo cookie', async () => {
     const response = await post('/auth/register')
       .send({
