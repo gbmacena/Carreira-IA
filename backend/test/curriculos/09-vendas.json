@@ -158,8 +158,8 @@
     "questions": [
       {
         "line": 11,
-        "kind": "TOOL",
-        "text": "Qual ferramenta você usa no cadastro de clientes?"
+        "kind": "ROLE",
+        "text": "Qual é a sua parte no cadastro de clientes?"
       }
     ]
   },

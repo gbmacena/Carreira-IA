@@ -1,4 +1,5 @@
 import { QuestionKind } from '@prisma/client';
+import { hasNewResult } from '../facts/guard';
 import { findNames, isTool, jobToolsNotIn, namesNotIn } from '../facts/names';
 import { findNumbers, isYear, TIME_UNITS } from '../facts/numbers';
 import { hasRoot, plain, plainWords } from '../facts/plain-text';
@@ -20,6 +21,12 @@ const OUTCOME = 'reduz reduc diminu aument elev melhor econom aceler'.split(
   ' ',
 );
 
+// A pessoa não guarda isso de cabeça, e ninguém pergunta em entrevista.
+const TRIVIA =
+  /\b(?:linhas? de codigo|commits?|distribuic(?:ao|oes) linux|vers(?:ao|oes)|ferramentas?|tecnologias?|linguage(?:m|ns)|bibliotecas? de codigo|frameworks?|(?:qua(?:l|is)|que) (?:sistemas?|programas?|aplicativos?) (?:foi|foram|era|eram|voce))\b/;
+const ASKS_AMOUNT =
+  /\bquant[oa]s?\b|quantidade|frequencia|\b(?:numero|total|volume|media|valor|tamanho|percentual|porcentagem)\b/;
+
 export interface QuestionDraft {
   kind: QuestionKind;
   text: string;
@@ -35,9 +42,10 @@ function whatItAsks({ kind, text }: QuestionDraft): Set<QuestionKind> {
   } else if (/quant[oa]s?\b|quantidade/.test(simple)) {
     asks.add('QUANTITY');
   }
-  if (/ferramenta|tecnologia|linguage/.test(simple)) asks.add('TOOL');
   return asks;
 }
+
+const root = (word: string) => word.replace(/s$/, '').slice(0, 5);
 
 /** "Vue 3" diz a versão, não uma quantidade. */
 const withoutVersions = (phrase: string) =>
@@ -55,8 +63,6 @@ function alreadyWritten(kind: QuestionKind, phrase: string): boolean {
       );
     case 'DEADLINE':
       return numbers.some(({ unit }) => TIME_UNITS.includes(unit));
-    case 'TOOL':
-      return [...findNames(phrase)].some(isTool);
     case 'ROLE':
       return LEADERSHIP.some((root) => hasRoot(words, root));
     case 'RESULT':
@@ -76,9 +82,16 @@ export function questionProblem(
   if (text.length > MAX_LENGTH || !text.endsWith('?')) return 'forma';
   if (!OPEN_QUESTION.test(plain(text))) return 'sugere a resposta';
 
-  const asked = new Set(plainWords(text));
+  if (question.kind === 'TOOL' || TRIVIA.test(plain(text))) return 'detalhe';
+  if (question.kind === 'QUANTITY' && !ASKS_AMOUNT.test(plain(text))) {
+    return 'não pede quantidade';
+  }
+
+  // "Triagem" e "triagens" são a mesma palavra.
+  const asked = new Set(plainWords(text).map(root));
   const cites = plainWords(phrase).some(
-    (word) => word.length >= 4 && !EMPTY_WORDS.has(word) && asked.has(word),
+    (word) =>
+      word.length >= 4 && !EMPTY_WORDS.has(word) && asked.has(root(word)),
   );
   if (!cites) return 'genérica';
 
@@ -94,6 +107,8 @@ export function questionProblem(
   ) {
     return 'traz dado novo';
   }
+
+  if (hasNewResult(source, text)) return 'supõe resultado';
 
   const repeated = [...whatItAsks(question)].some((kind) =>
     alreadyWritten(kind, phrase),

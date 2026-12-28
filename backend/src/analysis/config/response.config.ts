@@ -1,7 +1,6 @@
 import { AnalysisResult } from '../../shared/types/analysis.types';
 import { MAX_QUESTIONS } from '../../resume/structure/questions';
 import { SECTION_TYPES } from '../../resume/resume-content';
-import { QuestionKind } from '@prisma/client';
 import { VALID_CANDIDATE_LEVELS } from '../../shared/config/candidates.config';
 
 const SCORE_KEYS = [
@@ -66,7 +65,7 @@ const questions = {
   maxItems: MAX_QUESTIONS,
   items: object({
     line,
-    kind: { type: 'string', enum: Object.values(QuestionKind) },
+    kind: { type: 'string', enum: ['QUANTITY', 'RESULT', 'ROLE', 'DEADLINE'] },
     text,
   }),
 };

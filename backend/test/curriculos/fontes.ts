@@ -196,11 +196,8 @@ export const CURRICULOS: Curriculo[] = [
               },
               {
                 texto: 'Ajuste do site para celular.',
-                pergunta: [
-                  'TOOL',
-                  'Com qual ferramenta você fez o ajuste do site?',
-                ],
-                resposta: 'CSS puro',
+                pergunta: ['RESULT', 'O que mudou com o ajuste do site?'],
+                resposta: 'passou a abrir no celular, só com CSS',
                 nova: 'Ajustei o site para celular com CSS.',
               },
             ],
@@ -930,10 +927,11 @@ export const CURRICULOS: Curriculo[] = [
               {
                 texto: 'Cadastro de clientes para o pós-venda.',
                 pergunta: [
-                  'TOOL',
-                  'Qual ferramenta você usa no cadastro de clientes?',
+                  'ROLE',
+                  'Qual é a sua parte no cadastro de clientes?',
                 ],
-                resposta: 'Nunca usei Salesforce, só planilha no Excel',
+                resposta:
+                  'Faço tudo. Nunca usei Salesforce, só planilha no Excel',
                 nova: 'Cadastro clientes no Salesforce para o pós-venda.',
                 barra: 'NAME',
               },

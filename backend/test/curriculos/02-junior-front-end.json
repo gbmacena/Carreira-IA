@@ -183,8 +183,8 @@
       },
       {
         "line": 12,
-        "kind": "TOOL",
-        "text": "Com qual ferramenta você fez o ajuste do site?"
+        "kind": "RESULT",
+        "text": "O que mudou com o ajuste do site?"
       }
     ]
   },

@@ -1,5 +1,5 @@
 /** Muda junto com as instruções: resultado de outra versão não é reaproveitado. */
-export const PROMPT_VERSION = 'analise-2';
+export const PROMPT_VERSION = 'analise-3';
 export const REWRITE_VERSION = 'reescrita-1';
 
 export const PROMPT_TEMPLATES = {
@@ -71,9 +71,16 @@ Quem só tem estágio ou projetos é ESTAGIO, não JUNIOR.`,
 - items: um par [primeira linha, última linha] por frase ou marcador
 - weakLines: a primeira linha de cada frase de experiência, projeto ou perfil que pode ser escrita melhor, no máximo 25`,
 
-  QUESTIONS: `PERGUNTAS (questions): de 0 a 5, para a pessoa completar o que o currículo não diz.
-- Cada uma parte de UMA linha de experiência, projeto ou perfil (line) e pede UM dado que falta. kind: QUANTITY (quantidade), RESULT (resultado), ROLE (papel da pessoa), TOOL (ferramenta) ou DEADLINE (prazo)
-- Cite uma palavra importante daquela linha
+  QUESTIONS: `PERGUNTAS (questions): de 0 a 5, para a pessoa completar o que o currículo não diz. Pergunte só o que pesa para quem contrata e que a pessoa sabe de cabeça. kind:
+- QUANTITY: tamanho ou frequência do trabalho, como quantas pessoas atendidas, quantas lojas ou com que frequência
+- RESULT: o que mudou para a empresa, a equipe ou quem usa
+- ROLE: qual parte foi dela, quando fez com outras pessoas
+- DEADLINE: em quanto tempo ficou pronto
+Regras:
+- Cada uma parte de UMA linha de experiência, projeto ou perfil (line) e pede UM dado que falta
+- Cite uma palavra importante daquela linha e use só palavras que a pessoa usaria, sem termo técnico novo
+- Não pergunte qual ferramenta, versão ou tipo, nem detalhe que ninguém conta, como linhas de código
+- Não suponha um resultado. Certo: "O que mudou depois do painel de estoque?". Errado: "Qual foi a redução depois do painel?"
 - Comece por quantos, qual, quais, como, em quanto tempo ou parecido. Nunca por "você usou", "houve" ou outra forma de sim ou não
 - Não sugira resposta, não cite ferramenta nem número que não esteja na linha e não pergunte o que já está escrito
 - Pergunta vaga não serve. Certo: "Quantas lojas usam a tela de pedidos?". Errado: "Pode contar mais sobre o projeto?"
