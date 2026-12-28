@@ -214,7 +214,11 @@ describe('buildResume', () => {
     expect(sections[0].entries[0].items).toHaveLength(1);
   });
 
-  it('frase que a IA pôs também no cabeçalho continua podendo mudar', () => {
+  // Na segunda, o Gemini inventou o cargo "Auxiliar" de verdade.
+  it.each([
+    ['sem cargo', undefined],
+    ['com cargo que não está na linha', 'Auxiliar'],
+  ])('frase também no cabeçalho pode mudar: %s', (_, role) => {
     const phrase = 'Ajudo na loja da família com o estoque e as contas.';
     const lines = ['Bruna Tavares', 'Outras experiências', phrase];
     const draft = buildResume(
@@ -224,7 +228,9 @@ describe('buildResume', () => {
           {
             type: 'EXPERIENCE',
             titleLine: 2,
-            entries: [{ head: [3], org: 'loja da família', items: [[3, 3]] }],
+            entries: [
+              { head: [3], org: 'loja da família', role, items: [[3, 3]] },
+            ],
           },
         ],
         weakLines: [3],
@@ -237,6 +243,47 @@ describe('buildResume', () => {
     );
     expect(draft.items.map((item) => item.originalText)).toEqual([phrase]);
     expect(draft.sections[0].entries[0].org).toBeNull();
+  });
+
+  it('cabeçalho repetido nos itens não vira frase, mesmo com vírgula', () => {
+    const head = 'Loja Aurora, Auxiliar de estoque, 2023';
+    const phrase = 'Organizei o estoque da loja.';
+    const lines = ['Bruna Tavares', 'Experiência', head, phrase];
+    const draft = buildResume(
+      {
+        nameLine: 1,
+        sections: [
+          {
+            type: 'EXPERIENCE',
+            titleLine: 2,
+            entries: [
+              {
+                head: [3],
+                org: 'Loja Aurora',
+                role: 'Auxiliar de estoque',
+                period: '2023',
+                items: [
+                  [3, 3],
+                  [4, 4],
+                ],
+              },
+            ],
+          },
+        ],
+        weakLines: [3, 4],
+      },
+      [],
+      {
+        lines,
+        contact: sourceContact(buildResumeText({ pages: 1, lines, links: [] })),
+      },
+    );
+    expect(draft.items.map((item) => item.originalText)).toEqual([phrase]);
+    expect(draft.sections[0].entries[0]).toMatchObject({
+      org: 'Loja Aurora',
+      role: 'Auxiliar de estoque',
+      period: '2023',
+    });
   });
 
   it('palavra com hífen partida na quebra de linha volta inteira', () => {

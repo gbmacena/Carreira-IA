@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { QuestionKind } from '@prisma/client';
-import { plain } from '../facts/plain-text';
+import { plain, plainWords } from '../facts/plain-text';
 import {
   PrintedContact,
   ResumeEntry,
@@ -193,11 +193,27 @@ class StructureBuilder {
     }));
   }
 
-  /** Sem cargo nem período, a linha que a IA pôs nos dois lugares é uma frase. */
-  private isPhrase(line: number, { role, period, items }: AiEntry): boolean {
+  /**
+   * A linha que a IA pôs nos dois lugares é uma frase, a não ser que o
+   * cabeçalho tenha mesmo o cargo ou o período que ela diz.
+   */
+  private isPhrase(
+    line: number,
+    { head, role, period, items }: AiEntry,
+  ): boolean {
+    const words = (text: string) => ` ${plainWords(text).join(' ')} `;
+    const written = words(
+      asList(head)
+        .map((number) => this.source.lines[number - 1] ?? '')
+        .join(' '),
+    );
+    const isThere = (text?: string) =>
+      typeof text === 'string' &&
+      Boolean(text.trim()) &&
+      written.includes(words(text));
     return (
-      !role &&
-      !period &&
+      !isThere(role) &&
+      !isThere(period) &&
       asList(items).some(([start, end = start]) => start <= line && line <= end)
     );
   }
