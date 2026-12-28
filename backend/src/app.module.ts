@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
+import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './auth/auth.module';
 import { AnalysisModule } from './analysis/analysis.module';
 import { UploadModule } from './upload/upload.module';
@@ -23,6 +24,7 @@ import { HealthController } from './health/health.controller';
       errorMessage: 'Muitas tentativas. Espere um minuto e tente de novo.',
     }),
     PrismaModule,
+    RedisModule,
     AuthModule,
     AnalysisModule,
     UploadModule,
