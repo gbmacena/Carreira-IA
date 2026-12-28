@@ -127,6 +127,67 @@ describe('conferência das perguntas', () => {
     expect(check(phrase, text, kind)).toBeNull();
   });
 
+  // Um número na frase só responde a pergunta se contar a mesma coisa.
+  it.each([
+    [
+      'No emprego atual, cuido do módulo de entregas, usado por 38 transportadoras, e reviso o código de 2 pessoas da equipe.',
+      'Quantas entregas diárias o módulo de entregas costuma processar?',
+    ],
+    [
+      'Levei a importação de planilhas para uma fila com BullMQ e Redis. Arquivos de até 50 mil linhas deixaram de travar a tela do operador.',
+      'Quantos arquivos de planilhas são importados por dia na fila com BullMQ?',
+    ],
+    [
+      'Desenvolvi em Spring Boot a API de estorno, que atende 1.200 lojas.',
+      'Quantas requisições por segundo a API de estorno costuma receber?',
+    ],
+    [
+      'Desenvolvi o serviço de estoque das 140 lojas em Java e PostgreSQL.',
+      'Qual era o volume de acessos diários no serviço de estoque das lojas?',
+    ],
+    [
+      'Coordeno a troca do sistema de crédito, que saiu de um único programa em COBOL para 9 serviços em Java.',
+      'Quantas transações por segundo o sistema de crédito processa?',
+    ],
+    [
+      'Liderei 8 pessoas na construção do prontuário eletrônico, hoje em 11 hospitais.',
+      'Quantos pacientes são atendidos diariamente no prontuário eletrônico?',
+    ],
+  ])('real, passa com outro número na frase: %s → %s', (phrase, text) => {
+    expect(check(phrase, text)).toBeNull();
+  });
+
+  it.each([
+    ['Atendo 1.200 lojas com a API', 'Quantas lojas a API atende?'],
+    ['Atendo 1.200 lojas com a API', 'Qual é o número de lojas da API?'],
+    ['Liderei 8 pessoas no projeto', 'Quantos profissionais no projeto?'],
+    [
+      'Liderei 8 pessoas no projeto',
+      'Qual era o tamanho da equipe do projeto?',
+    ],
+    ['Atendi 40 clientes na loja', 'Quantas pessoas você atendia na loja?'],
+    ['Atendi 40 pessoas na loja', 'Quantos clientes você atendia na loja?'],
+    ['Cuidei de 5 pacientes na UTI', 'Quantos leitos ou pacientes na UTI?'],
+    ['Reduzi a carga em 40%', 'Qual foi o percentual da carga?'],
+    ['Liderei uma equipe de 5', 'Quantas pessoas na equipe?'],
+    [
+      'Vendas de R$ 80 mil por mês, em média.',
+      'Quais foram os produtos mais vendidos para alcançar a média de R$ 80 mil?',
+    ],
+  ])('já está escrito, com as mesmas coisas: %s → %s', (phrase, text) => {
+    expect(check(phrase, text)).toBe('já está escrito');
+  });
+
+  it('supor melhora continua barrado', () => {
+    expect(
+      check(
+        'Migrei 14 rotinas de PL/SQL para serviços em Java, com testes em JUnit.',
+        'O que melhorou na performance após migrar as rotinas de PL/SQL?',
+        'RESULT',
+      ),
+    ).toBe('supõe resultado');
+  });
+
   it.each([
     [
       'detalhe',

@@ -83,8 +83,8 @@ const DATE = new RegExp(
 
 const NOT_COUNTED =
   /^(?:de|do|da|dos|das|e|a|o|as|os|em|no|na|nos|nas|por|para|com|ou|ate|ao|aos|que|novos?|novas?|outr[oa]s?|mais|cada|pra|agora|hoje|antes|depois)$/;
-/** Primeira palavra com conteúdo logo depois do número. */
-function countedAfter(rest: string): string {
+/** Primeira palavra com conteúdo logo depois do número, ou de "quantos". */
+export function countedAfter(rest: string): string {
   const [near] = rest.split(/[.,;:!?()\n]/);
   const [words] = near.split(/\d/);
   const word = words
