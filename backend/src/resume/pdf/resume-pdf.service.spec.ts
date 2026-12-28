@@ -1,7 +1,7 @@
 import { ResumeTemplate } from '@prisma/client';
 import { exampleResume } from '../../../test/curriculo-exemplo';
 import { PdfReaderService } from '../pdf-reader.service';
-import { ResumeContent } from '../resume-content';
+import { ResumeContent, ResumeEntry, SECTION_TYPES } from '../resume-content';
 import { ResumePdfService } from './resume-pdf.service';
 
 import * as pdfjs from 'pdf-parse/lib/pdf.js/v1.10.100/build/pdf.js';
@@ -72,6 +72,18 @@ const longResume = change({
 describe('ResumePdfService', () => {
   const service = new ResumePdfService();
   const reader = new PdfReaderService();
+  const create = async (content: ResumeContent, template: ResumeTemplate) =>
+    (await service.create(content, template)).file;
+  const entry = (fields: Partial<ResumeEntry>) =>
+    change({
+      sections: [
+        {
+          type: 'EXPERIENCE',
+          title: null,
+          entries: [{ ...nothing, items: [{ text: 'Item.' }], ...fields }],
+        },
+      ],
+    });
 
   describe.each(templates)('%s', (template) => {
     it('traz o currículo inteiro, com acentos, na ordem de leitura', async () => {
@@ -162,6 +174,74 @@ describe('ResumePdfService', () => {
       }
     });
 
+    it('período comprido quebra a linha, e não é cortado', async () => {
+      const file = await create(
+        entry({
+          org: 'Hospital Santa Clara',
+          role: 'Técnica de enfermagem',
+          period:
+            'de janeiro de 2021 até o momento atual, com pausa no fim de 2022 (4 anos e 11 meses de trabalho)',
+        }),
+        template,
+      );
+      const text = (await reader.read(file)).lines.join(' ');
+      expect(text).toContain('11 meses');
+      expect(text).toContain('trabalho)');
+    });
+
+    it('nenhum texto some, por mais comprido que seja o campo', async () => {
+      let sent = 0;
+      // Cada palavra é única: se faltar uma, dá para dizer de onde ela saiu.
+      const long = (field: string) =>
+        Array.from({ length: 28 }, () => `${field}${++sent}z`).join(' ');
+      const { sections, ...rest } = change({
+        contact: {
+          name: long('nome'),
+          title: long('titulo'),
+          city: long('cidade'),
+          email: `${long('email').replace(/ /g, '.')}@example.com`,
+          phone: long('fone'),
+          links: [
+            {
+              label: long('link').replace(/ /g, '/'),
+              url: 'https://a.example',
+            },
+          ],
+        },
+        sections: SECTION_TYPES.map((type) => ({
+          type,
+          title: long(`secao${type}`),
+          entries: [
+            {
+              org: long(`${type}empresa`),
+              role: long(`${type}cargo`),
+              period: long(`${type}periodo`),
+              detail: long(`${type}detalhe`),
+              items: [{ text: long(`${type}item`) }],
+            },
+            { ...nothing, org: long(`${type}so`), items: [] },
+            { ...nothing, period: long(`${type}data`), items: [] },
+          ],
+        })),
+      });
+      const file = await create({ ...rest, sections }, template);
+
+      const printed = await texts(file);
+      const page = printed.map(({ text }) => text).join(' ');
+      const packed = page.replace(/\s+/g, '').toLowerCase();
+      const wanted = JSON.stringify({ ...rest, sections })
+        .match(/[a-z]+\d+z/gi)
+        // Só as seções de outros assuntos usam o título da pessoa.
+        .filter((word) => !/^secao(?!OTHER)/.test(word));
+      expect(wanted.length).toBeGreaterThan(1000);
+      expect(
+        wanted.filter((word) => !packed.includes(word.toLowerCase())),
+      ).toEqual([]);
+      expect(
+        printed.filter(({ x, end }) => x < 40 || end > A4.width - 40),
+      ).toEqual([]);
+    });
+
     it('currículo longo passa de página sem partir item nem deixar cabeçalho no fim', async () => {
       const { file, pages } = await service.create(longResume, template);
       expect(pages).toBeGreaterThanOrEqual(2);
@@ -227,6 +307,29 @@ describe('ResumePdfService', () => {
     expect(over.pages).toBe(2);
     const all = (await texts(over.file)).map(({ text }) => text).join(' ');
     expect(all).toContain('Atividade 89');
+  });
+
+  it('no detalhado, a data do projeto sem cargo fica ao lado do nome', async () => {
+    const content = change({
+      sections: [
+        {
+          type: 'PROJECTS',
+          title: null,
+          entries: [
+            {
+              ...nothing,
+              org: 'Achados',
+              period: '2024',
+              items: [{ text: 'Fiz o site.' }],
+            },
+          ],
+        },
+      ],
+    });
+    const printed = await texts(await create(content, 'DETAILED'));
+    const lineOf = (wanted: string) =>
+      printed.find(({ text }) => text.includes(wanted)).y;
+    expect(Math.abs(lineOf('2024') - lineOf('Achados'))).toBeLessThan(2);
   });
 
   it('troca ou retira símbolo sem desenho na fonte', async () => {

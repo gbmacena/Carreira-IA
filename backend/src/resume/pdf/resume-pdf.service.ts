@@ -130,14 +130,16 @@ export class ResumePdfService {
 
     const total = PAGE.width - 2 * margin.x;
     const indent = part.bullet?.indent ?? part.band?.paddingX ?? 0;
-    const right = part.right
-      ? wrapText(part.right, total / 2, measure)[0]
-      : null;
-    const width = total - indent - (right ? right.width + PERIOD_GAP : 0);
+    // Período comprido ocupa quantas linhas precisar, sempre à direita.
+    const right = wrapText(part.right ?? [], total / 2, measure);
+    const rightWidth = Math.max(0, ...right.map((line) => line.width));
+    const width = total - indent - (right.length ? rightWidth + PERIOD_GAP : 0);
     const texts = wrapText(part.left, width, measure, {
       justify: part.align === 'justify',
     });
-    if (!texts.length) texts.push({ fragments: [], width: 0 });
+    while (texts.length < Math.max(1, right.length)) {
+      texts.push({ fragments: [], width: 0 });
+    }
 
     const size = Math.max(...part.left.map(({ style }) => style.size));
     const space = part.lineHeight - size * (metrics.ascent + metrics.descent);
@@ -163,9 +165,10 @@ export class ResumePdfService {
         const bullet = wrapText([mark], total, measure)[0].fragments;
         fragments.unshift(...move(bullet, margin.x + indent * 0.15));
       }
-      if (isFirst && right) {
+      const beside = right[index];
+      if (beside) {
         fragments.push(
-          ...move(right.fragments, margin.x + total - right.width),
+          ...move(beside.fragments, margin.x + total - beside.width),
         );
       }
 

@@ -157,9 +157,12 @@ interface Pieces {
   bold: TextStyle;
 }
 
+const hasText = ({ org, role, period, detail }: ResumeEntry) =>
+  Boolean(org || role || period || detail);
+
 function sectionParts(section: ResumeSection, name: string, p: Pieces): Part[] {
   const body = section.entries.flatMap((entry, index) => {
-    const hasHead = Boolean(entry.org || entry.role || entry.period);
+    const hasHead = hasText(entry);
     const head = hasHead ? p.entryHead(entry, section.type, index === 0) : [];
     // O cabeçalho só precisa de companhia se tiver itens.
     if (!entry.items.length && head.length) {
@@ -179,7 +182,10 @@ function sectionParts(section: ResumeSection, name: string, p: Pieces): Part[] {
 
 function profileParts(sections: ResumeSection[], name: string, p: Pieces) {
   const text = byType(sections, 'PROFILE').flatMap(({ entries }) =>
-    entries.flatMap(({ items }) => items),
+    entries.flatMap(({ org, role, detail, period, items }) => [
+      ...pieces([org, role, detail, period]).map((head) => ({ text: head })),
+      ...items,
+    ]),
   );
   if (!text.length) return [];
   return [
@@ -200,7 +206,7 @@ function skillParts(sections: ResumeSection[], p: Pieces): Part[] {
 function studyParts(sections: ResumeSection[], p: Pieces): Part[] {
   return byType(sections, 'EDUCATION', 'COURSES').flatMap(({ entries }) =>
     entries.flatMap((entry) => [
-      ...(entry.org || entry.role || entry.period ? p.study(entry) : []),
+      ...(hasText(entry) ? p.study(entry) : []),
       ...entry.items.map(({ text }) => p.line([run(text, p.regular)])),
     ]),
   );
@@ -503,21 +509,23 @@ const detailed: TemplateDesign = {
           type === 'PROJECTS'
             ? pieces([org, role, detail])
             : pieces([role, org, detail]);
-        const hasSecond = rest.length > 0 || Boolean(period);
+        const date = period && [run(period, regular)];
         return [
           {
             left: [run(first ?? '', { font: 'bold', size: 11.5 })],
+            // Sem segunda linha, a data não fica sozinha embaixo do nome.
+            right: rest.length ? null : date,
             lineHeight: 11.5 * 1.3,
             before: isFirst ? 0 : 10,
             separator: isFirst ? undefined : { padding: 9 },
             after: 4,
             keepWithNext: true,
           },
-          ...(hasSecond
+          ...(rest.length
             ? [
                 {
                   left: [run(rest.join(' | '), italic)],
-                  right: period && [run(period, regular)],
+                  right: date,
                   lineHeight,
                   after: 4,
                   keepWithNext: true,
