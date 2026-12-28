@@ -23,12 +23,13 @@ const nameFrom = (header?: string) => {
 };
 
 /** O currículo novo de uma análise. Cada mudança é salva na hora. */
-export function useResume(analysisId: string) {
+export function useResume(analysisId: string | null) {
   const [resume, setResume] = useState<Resume | null>(null);
   const [error, setError] = useState(false);
   const path = `/analyses/${analysisId}/resume`;
 
   const load = useCallback(async () => {
+    if (!analysisId) return;
     try {
       const { data } = await api.get<Resume>(path);
       setResume(data);
@@ -36,7 +37,7 @@ export function useResume(analysisId: string) {
     } catch {
       setError(true);
     }
-  }, [path]);
+  }, [analysisId, path]);
 
   useEffect(() => {
     load();

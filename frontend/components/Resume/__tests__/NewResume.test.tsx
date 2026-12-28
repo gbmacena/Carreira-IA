@@ -1,9 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AnalysisData, Resume } from "@/types";
 import api from "@/lib/api";
 import { downloadFile } from "@/utils/files";
 import { readDraft } from "@/utils/drafts";
+import { useResume } from "@/hooks/useResume";
 import { NewResume } from "../NewResume";
+import { ResumeNotice } from "../ResumeNotice";
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
@@ -67,10 +69,21 @@ const questions: Resume["questions"] = [
   { id: "q2", itemId: "b", kind: "RESULT", text: "O que mudou?", answer: null },
 ];
 
+/** Como a página monta: o aviso perto da nota e a folha usam os mesmos dados. */
+function Sheet({ analysis }: { analysis: AnalysisData }) {
+  const actions = useResume(analysis.resume ? analysis.id : null);
+  return (
+    <>
+      {actions.resume && <ResumeNotice resume={actions.resume} />}
+      <NewResume analysis={analysis} actions={actions} />
+    </>
+  );
+}
+
 const show = async (resume: Resume, analysis = {}) => {
   get.mockResolvedValue({ data: resume });
   render(
-    <NewResume
+    <Sheet
       analysis={{ id: "an1", resume: { status: resume.status }, ...analysis } as unknown as AnalysisData}
     />,
   );
@@ -208,6 +221,36 @@ describe("antes e depois", () => {
     expect(row.getByRole("button", { name: "Editar" })).toBeInTheDocument();
   });
 
+  it("frase que a IA devolveu igual aparece com a resposta e o botão de editar", async () => {
+    await show(
+      resumeWith({
+        items: [item("a", { suggestedText: null }), item("b")],
+        questions: [{ ...questions[0], answer: "Umas 30" }],
+      }),
+    );
+    const row = within(rowOf("a"));
+    expect(row.getByText("A IA não mudou esta frase.")).toBeInTheDocument();
+    expect(row.getByText(/Você respondeu “Umas 30”/)).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Editar" })).toBeInTheDocument();
+    expect(row.queryByRole("button", { name: "Aceitar" })).not.toBeInTheDocument();
+  });
+
+  it("quando nenhuma frase mudou, todas podem ser editadas", async () => {
+    await show(
+      resumeWith({
+        items: [item("a", { suggestedText: null }), item("b", { suggestedText: null })],
+      }),
+    );
+    expect(screen.getByText(/não mudou nenhuma frase. Edite as que quiser/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Editar" })).toHaveLength(2);
+  });
+
+  it("sem nenhum trecho, não promete edição", async () => {
+    await show(resumeWith({ sections: [], items: [] }));
+    expect(screen.getByText(/Não há frases para mudar/)).toBeInTheDocument();
+    expect(screen.queryByText(/Edite/)).not.toBeInTheDocument();
+  });
+
   it("aceitar todas usa uma chamada só", async () => {
     await show(resumeWith());
     patch.mockResolvedValue({ data: {} });
@@ -268,6 +311,47 @@ describe("PDF", () => {
   });
 });
 
+describe("aviso perto da nota", () => {
+  it.each<[string, Partial<Resume>, string]>([
+    ["Faltam 2 perguntas para o currículo novo.", { status: "QUESTIONS", questions }, "Responder"],
+    [
+      "Falta responder 1 pergunta para o currículo novo.",
+      { status: "QUESTIONS", questions: [questions[0]] },
+      "Responder",
+    ],
+    ["Seu currículo novo já pode ser gerado.", { status: "QUESTIONS" }, "Ir para lá"],
+    ["A IA está reescrevendo os trechos.", { status: "PROCESSING" }, "Acompanhar"],
+    ["O antes e depois está pronto.", { status: "READY" }, "Conferir as frases"],
+    ["A reescrita não terminou.", { status: "FAILED" }, "Ver o que fazer"],
+  ])("%s", async (text, change, link) => {
+    await show(resumeWith(change));
+    expect(screen.getByText(text)).toBeInTheDocument();
+    const target = screen.getByRole("link", { name: link }).getAttribute("href")!;
+    expect(document.querySelector(target)).toBeInTheDocument();
+  });
+});
+
+describe("foco no fim da reescrita", () => {
+  const finish = async () => {
+    get.mockResolvedValue({ data: resumeWith() });
+    await act(() => jest.advanceTimersByTimeAsync(60_000));
+    return screen.getByRole("heading", { name: "Antes e depois" });
+  };
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("vai para o título novo de quem esperava ali", async () => {
+    await show(resumeWith({ status: "PROCESSING" }));
+    screen.getByRole("heading", { name: "Reescrevendo os trechos" }).focus();
+    expect(await finish()).toHaveFocus();
+  });
+
+  it("não tira o foco de quem está em outro lugar", async () => {
+    await show(resumeWith({ status: "PROCESSING" }));
+    expect(await finish()).not.toHaveFocus();
+  });
+});
+
 describe("situações", () => {
   it("sem cota, diz que fica para mais tarde", async () => {
     await show(resumeWith({ status: "QUEUED", waitingUntil: "2027-01-01T08:00:00Z" }));
@@ -292,7 +376,7 @@ describe("situações", () => {
   });
 
   it("análise antiga pede um novo envio e não consulta a API", () => {
-    render(<NewResume analysis={{ id: "velha", resume: null } as AnalysisData} />);
+    render(<Sheet analysis={{ id: "velha", resume: null } as AnalysisData} />);
     expect(screen.getByRole("link", { name: "Enviar de novo" })).toHaveAttribute(
       "href",
       "/dashboard",
@@ -303,7 +387,7 @@ describe("situações", () => {
   it("se não carregar, oferece carregar de novo", async () => {
     get.mockRejectedValueOnce(new Error("rede"));
     render(
-      <NewResume
+      <Sheet
         analysis={{ id: "an1", resume: { status: "READY" } } as unknown as AnalysisData}
       />,
     );

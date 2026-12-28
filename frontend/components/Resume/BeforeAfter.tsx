@@ -6,7 +6,7 @@ import { ResumeActions } from "@/hooks/useResume";
 import { cn } from "@/lib/utils";
 import { Resume, ResumeItem } from "@/types";
 import { requestErrorMessage } from "@/utils/errors";
-import { blockReason, groupItems } from "@/utils/resume";
+import { answerOf, blockReason, groupItems } from "@/utils/resume";
 
 const NOT_SAVED = "Não salvou. Tente de novo.";
 
@@ -45,7 +45,9 @@ export function BeforeAfter({ resume, decide, acceptAll }: BeforeAfterProps) {
           <p className="mt-4 max-w-[60ch]">
             {suggested.length > 0
               ? "Confira cada frase antes de usar. A que você não decidir sai como estava."
-              : "Nenhuma frase mudou. Se quiser, edite as que aparecem aqui."}
+              : groups.length > 0
+                ? "A IA não mudou nenhuma frase. Edite as que quiser, ou baixe como estão."
+                : "Não há frases para mudar neste currículo. Escolha o visual e baixe."}
           </p>
         </div>
         {suggested.length > 0 && (
@@ -80,10 +82,7 @@ export function BeforeAfter({ resume, decide, acceptAll }: BeforeAfterProps) {
               <ItemRow
                 key={item.id}
                 item={item}
-                answer={
-                  resume.questions.find(({ itemId }) => itemId === item.id)
-                    ?.answer ?? null
-                }
+                answer={answerOf(resume, item.id)}
                 decide={decide}
               />
             ))}
@@ -234,13 +233,16 @@ function ItemRow({
       </div>
 
       <div className="flex flex-col items-start justify-center gap-3">
-        {item.blockReason && !isEdited && (
+        {!suggestedText && !isEdited && (item.blockReason || answer) && (
           <div>
-            <p className="caneta leading-snug">
-              Mantivemos a sua: {blockReason(item.blockReason)}
-            </p>
-            {answer && (
-              <p className="mt-2 text-[0.9375rem] [overflow-wrap:anywhere]">
+            {item.blockReason ? (
+              <p className="caneta leading-snug">
+                Mantivemos a sua: {blockReason(item.blockReason)}
+              </p>
+            ) : (
+              <p>A IA não mudou esta frase.</p>
+            )}
+            {answer && (              <p className="mt-2 text-[0.9375rem] [overflow-wrap:anywhere]">
                 Você respondeu “{answer}”. Se quiser, inclua isso na frase.
               </p>
             )}

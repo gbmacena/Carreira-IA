@@ -20,19 +20,29 @@ export interface ItemGroup {
   items: ResumeItem[];
 }
 
-/** Trechos com sugestão, ou com sugestão recusada, por emprego ou projeto. */
-export function groupItems({ sections, items }: Resume): ItemGroup[] {
-  const byId = new Map(items.map((item) => [item.id, item]));
+export const answerOf = ({ questions }: Resume, itemId: string) =>
+  questions.find((question) => question.itemId === itemId)?.answer || null;
+
+/**
+ * O que a pessoa tem para ver, por emprego ou projeto: trecho com sugestão, com
+ * sugestão recusada ou com resposta. Se não há nenhum, vêm todos, para editar.
+ */
+export function groupItems(resume: Resume): ItemGroup[] {
+  const { sections, items } = resume;
+  const relevant = items.filter(
+    ({ id, suggestedText, blockReason, editedText }) =>
+      suggestedText || blockReason || editedText || answerOf(resume, id),
+  );
+  const byId = new Map(
+    (relevant.length > 0 ? relevant : items).map((item) => [item.id, item]),
+  );
   return sections.flatMap((section) =>
     section.entries
       .map(({ org, role, items: pieces }) => ({
         title: [org, role].filter(Boolean).join(" · ") || section.title || "",
         items: pieces
           .map(({ itemId }) => (itemId ? byId.get(itemId) : undefined))
-          .filter(
-            (item): item is ResumeItem =>
-              !!item && !!(item.suggestedText || item.blockReason),
-          ),
+          .filter((item): item is ResumeItem => !!item),
       }))
       .filter((group) => group.items.length > 0),
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ErroCaneta, TracoLendo, Xis } from "@/components/papel/Caneta";
 import { Button } from "@/components/ui/button";
-import { ResumeActions, useResume } from "@/hooks/useResume";
+import { ResumeActions } from "@/hooks/useResume";
 import { AnalysisData, Resume } from "@/types";
 import { requestErrorMessage } from "@/utils/errors";
 import { downloadFile } from "@/utils/files";
@@ -10,8 +10,15 @@ import { BeforeAfter } from "./BeforeAfter";
 import { Download } from "./Download";
 import { Questions } from "./Questions";
 
+const TITLE_ID = "titulo-curriculo";
+
+interface NewResumeProps {
+  analysis: AnalysisData;
+  actions: ResumeActions;
+}
+
 /** Perguntas, antes e depois, e o PDF novo. */
-export function NewResume({ analysis }: { analysis: AnalysisData }) {
+export function NewResume({ analysis, actions }: NewResumeProps) {
   if (!analysis.resume) {
     return (
       <div className="folha px-margem py-10 lg:py-14">
@@ -26,19 +33,23 @@ export function NewResume({ analysis }: { analysis: AnalysisData }) {
       </div>
     );
   }
-  return <ResumeSteps analysis={analysis} />;
+  return <ResumeSteps analysis={analysis} actions={actions} />;
 }
 
-function ResumeSteps({ analysis }: { analysis: AnalysisData }) {
-  const actions = useResume(analysis.id);
+function ResumeSteps({ analysis, actions }: NewResumeProps) {
   const { resume, error, load, rewrite } = actions;
   const sent = useRef(false);
+  const wasOnTitle =
+    typeof document !== "undefined" && document.activeElement?.id === TITLE_ID;
 
-  // Depois do envio a folha troca de conteúdo: o foco vai para o título novo.
+  // A folha troca de conteúdo no envio e no fim da reescrita. O foco vai para o
+  // título novo, a não ser que a pessoa já esteja em outro lugar da página.
   useEffect(() => {
-    if (!sent.current) return;
+    if (!sent.current && !wasOnTitle) return;
     sent.current = false;
-    document.getElementById("titulo-curriculo")?.focus();
+    document.getElementById(TITLE_ID)?.focus();
+    // `wasOnTitle` é de antes da troca: só vale quando a situação muda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume?.status]);
 
   if (!resume) {

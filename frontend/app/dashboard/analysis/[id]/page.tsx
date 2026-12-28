@@ -8,6 +8,7 @@ import { Xis } from "@/components/papel/Caneta";
 import { Topo } from "@/components/papel/Topo";
 
 import { useAnalysisDetail } from "@/hooks/useAnalysisDetail";
+import { useResume } from "@/hooks/useResume";
 
 import { AnalysisHeader } from "@/components/Analysis/AnalysisHeader";
 import {
@@ -20,6 +21,7 @@ import { ToggleDetailsButton } from "@/components/Analysis/ToggleDetailsButton";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { DetailedAnalysis } from "@/components/Analysis/DetailedAnalysis";
 import { NewResume } from "@/components/Resume/NewResume";
+import { ResumeNotice } from "@/components/Resume/ResumeNotice";
 import { LevelDiscrepancyAlert } from "@/components/Analysis/LevelDiscrepancyAlert";
 
 export default function AnalysisDetailPage() {
@@ -41,6 +43,9 @@ function AnalysisDetail() {
     isCompleted,
     isFailed,
   } = useAnalysisDetail(params.id);
+
+  const resumeActions = useResume(analysis?.resume ? analysis.id : null);
+  const { resume } = resumeActions;
 
   // A consulta a cada 3 s também liga `loading`; a folha só some na primeira.
   if (loading && !analysis) {
@@ -78,6 +83,7 @@ function AnalysisDetail() {
         {analysis && (
           <div className="folha">
             <AnalysisHeader analysis={analysis} isCompleted={isCompleted} />
+            {isCompleted && resume && <ResumeNotice resume={resume} />}
             {isProcessing && <ProcessingState analysis={analysis} />}
             {isFailed && <FailedState analysis={analysis} />}
             {isCompleted && (
@@ -100,7 +106,7 @@ function AnalysisDetail() {
               {showDetails && <DetailedAnalysis analysis={analysis} />}
             </div>
             <div className="mt-8">
-              <NewResume analysis={analysis} />
+              <NewResume analysis={analysis} actions={resumeActions} />
             </div>
           </>
         )}
