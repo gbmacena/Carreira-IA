@@ -11,7 +11,6 @@ import {
   LOGGING_MESSAGES,
   formatLogMessage,
 } from '../shared/config/logging.messages';
-import * as fs from 'fs';
 
 @Processor('analysis')
 export class AnalysisProcessor extends WorkerHost {
@@ -23,7 +22,7 @@ export class AnalysisProcessor extends WorkerHost {
   }
 
   async process(job: Job) {
-    const { analysisId, filePath, jobDescription, candidateLevel } = job.data;
+    const { analysisId, resumeText, jobDescription, candidateLevel } = job.data;
 
     try {
       Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_STARTING, {
@@ -35,16 +34,11 @@ export class AnalysisProcessor extends WorkerHost {
         data: { status: ANALYSIS_STATUS.PROCESSING },
       });
 
-      Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_READING_PDF, {
-        filePath,
-      });
-      fs.readFileSync(filePath);
-
       Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_CALLING_AI, {
         candidateLevel,
       });
       const analysisResult = await this.aiService.analyzeResume(
-        filePath,
+        resumeText,
         candidateLevel,
         jobDescription,
       );

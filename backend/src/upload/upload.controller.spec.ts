@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UploadController } from './upload.controller';
 import { UploadService } from './upload.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RateLimitGuard } from '../shared/guards/rate-limit.guard';
+import { UserThrottlerGuard } from '../shared/guards/user-throttler.guard';
 import { UserPayload } from '../shared/types/auth.types';
 
 describe('UploadController', () => {
@@ -25,7 +25,7 @@ describe('UploadController', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
-      .overrideGuard(RateLimitGuard)
+      .overrideGuard(UserThrottlerGuard)
       .useValue({ canActivate: jest.fn(() => true) })
       .compile();
 

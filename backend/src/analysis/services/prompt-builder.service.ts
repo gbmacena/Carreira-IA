@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PROMPT_TEMPLATES } from '../config/prompts.config';
 import { LevelWeights, getWeightsForLevel } from '../config/scoring.config';
-import { GEMINI_CONFIG } from '../../shared/config/gemini.config';
 
 @Injectable()
 export class PromptBuilderService {
@@ -15,7 +14,7 @@ export class PromptBuilderService {
       PROMPT_TEMPLATES.LEVEL_DETECTION,
       PROMPT_TEMPLATES.HIDDEN_DATA,
       PROMPT_TEMPLATES.RESPONSE_RULES,
-      `CURRÍCULO PARA ANÁLISE:\n${resumeText.slice(0, GEMINI_CONFIG.MAX_RESUME_CHARS)}`,
+      `CURRÍCULO PARA ANÁLISE:\n${resumeText}`,
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -34,7 +33,7 @@ export class PromptBuilderService {
       PROMPT_TEMPLATES.HIDDEN_DATA,
       PROMPT_TEMPLATES.RESPONSE_RULES,
       `DESCRIÇÃO DA VAGA:\n${jobDescription}`,
-      `CURRÍCULO DO CANDIDATO:\n${resumeText.slice(0, GEMINI_CONFIG.MAX_RESUME_CHARS)}`,
+      `CURRÍCULO DO CANDIDATO:\n${resumeText}`,
     ]
       .filter(Boolean)
       .join('\n\n');

@@ -1,79 +1,63 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { PrismaService } from '../prisma/prisma.service';
+import { PdfReaderService } from '../resume/pdf-reader.service';
+import { buildResumeText } from '../resume/resume-text';
 import { APP_CONFIG } from '../shared/config/app.config';
-import { Logger } from '../shared/utils/logger.util';
+import { isValidCandidateLevel } from '../shared/config/candidates.config';
 import {
   ANALYSIS_STATUS,
-  FILE_CONFIG,
   VALIDATION_ERRORS,
 } from '../shared/config/constants.config';
 import { LOGGING_MESSAGES } from '../shared/config/logging.messages';
-import { isValidCandidateLevel } from '../shared/config/candidates.config';
-import { randomUUID } from 'crypto';
-import * as fs from 'fs';
-import * as path from 'path';
+import { RateLimiterService } from '../shared/services/rate-limiter.service';
+import { Logger } from '../shared/utils/logger.util';
 
 @Injectable()
 export class UploadService {
-  private readonly uploadDir = path.join(process.cwd(), FILE_CONFIG.UPLOAD_DIR);
-
   constructor(
-    private prisma: PrismaService,
-    @InjectQueue('analysis') private analysisQueue: Queue,
-  ) {
-    this.ensureUploadDirectoryExists();
-  }
+    private readonly prisma: PrismaService,
+    private readonly pdfReader: PdfReaderService,
+    private readonly rateLimiter: RateLimiterService,
+    @InjectQueue('analysis') private readonly analysisQueue: Queue,
+  ) {}
 
-  private ensureUploadDirectoryExists(): void {
-    if (!fs.existsSync(this.uploadDir)) {
-      fs.mkdirSync(this.uploadDir, { recursive: true });
-      Logger.info('UploadService', LOGGING_MESSAGES.UPLOAD_DIRECTORY_CREATED, {
-        path: this.uploadDir,
-      });
-    }
-  }
-
+  /** O PDF só existe durante o envio: fica o texto, já sem nome e contatos. */
   async uploadFile(
     file: Express.Multer.File,
     userId: string,
     jobDescription?: string,
     candidateLevel?: string,
   ) {
-    try {
-      this.validateFile(file);
-      this.validateFields(jobDescription, candidateLevel);
+    this.validateFile(file);
+    this.validateFields(jobDescription, candidateLevel);
 
-      const filePath = await this.saveFile(file);
-      const analysis = await this.createAnalysisRecord(
-        userId,
-        this.decodeFileName(file.originalname),
-        filePath,
-        jobDescription,
-        candidateLevel,
-      );
+    const { hidden } = buildResumeText(await this.pdfReader.read(file.buffer));
+    // Só conta depois de saber que o currículo pode ser analisado.
+    this.rateLimiter.consume(userId);
 
-      await this.queueAnalysisJob(
-        analysis.id,
-        filePath,
-        jobDescription,
-        candidateLevel,
-      );
+    const analysis = await this.createAnalysisRecord(
+      userId,
+      this.decodeFileName(file.originalname),
+      jobDescription,
+      candidateLevel,
+    );
+    await this.queueAnalysisJob(
+      analysis.id,
+      hidden.join('\n'),
+      jobDescription,
+      candidateLevel,
+    );
 
-      Logger.info('UploadService', LOGGING_MESSAGES.UPLOAD_FILE_QUEUED, {
-        analysisId: analysis.id,
-      });
-
-      return {
-        id: analysis.id,
-        status: analysis.status,
-        createdAt: analysis.createdAt,
-      };
-    } catch (error) {
-      Logger.error('UploadService', LOGGING_MESSAGES.UPLOAD_ERROR, error);
-      throw error;
-    }
+    Logger.info('UploadService', LOGGING_MESSAGES.UPLOAD_FILE_QUEUED, {
+      analysisId: analysis.id,
+    });
+    return {
+      id: analysis.id,
+      status: analysis.status,
+      createdAt: analysis.createdAt,
+    };
   }
 
   /** O multer lê o nome como latin1, mas o navegador manda em UTF-8. */
@@ -115,22 +99,9 @@ export class UploadService {
     }
   }
 
-  private async saveFile(file: Express.Multer.File): Promise<string> {
-    const filePath = path.join(this.uploadDir, `${randomUUID()}.pdf`);
-
-    try {
-      fs.writeFileSync(filePath, file.buffer);
-      return filePath;
-    } catch (error) {
-      Logger.error('UploadService', LOGGING_MESSAGES.UPLOAD_ERROR_SAVE, error);
-      throw new BadRequestException(VALIDATION_ERRORS.FILE_SAVE_FAILED);
-    }
-  }
-
   private async createAnalysisRecord(
     userId: string,
-    originalFileName: string,
-    filePath: string,
+    fileName: string,
     jobDescription?: string,
     candidateLevel?: string,
   ) {
@@ -138,17 +109,14 @@ export class UploadService {
       return await this.prisma.analysis.create({
         data: {
           userId,
-          fileName: originalFileName,
-          filePath,
+          fileName,
+          filePath: '',
           status: ANALYSIS_STATUS.PENDING,
           jobDescription: jobDescription || null,
           candidateLevel: candidateLevel || null,
         },
       });
     } catch (error) {
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
       Logger.error(
         'UploadService',
         LOGGING_MESSAGES.UPLOAD_ERROR_RECORD,
@@ -160,17 +128,17 @@ export class UploadService {
 
   private async queueAnalysisJob(
     analysisId: string,
-    filePath: string,
+    resumeText: string,
     jobDescription?: string,
     candidateLevel?: string,
   ): Promise<void> {
     try {
-      await this.analysisQueue.add('process-analysis', {
-        analysisId,
-        filePath,
-        jobDescription,
-        candidateLevel,
-      });
+      await this.analysisQueue.add(
+        'process-analysis',
+        { analysisId, resumeText, jobDescription, candidateLevel },
+        // O texto do currículo não fica no Redis depois do trabalho.
+        { removeOnComplete: true, removeOnFail: true },
+      );
     } catch (error) {
       Logger.error('UploadService', LOGGING_MESSAGES.UPLOAD_ERROR_QUEUE, error);
       throw new BadRequestException(VALIDATION_ERRORS.ANALYSIS_QUEUE_FAILED);

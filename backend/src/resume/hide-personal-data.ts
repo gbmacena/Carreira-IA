@@ -7,25 +7,21 @@ const PERSONAL_HOSTS =
   '(?:github\\.io|gitlab\\.io|vercel\\.app|netlify\\.app|dev|me)';
 const URL_REST = '[^\\s|,;()]*';
 
-const RULES: [RegExp, string][] = [
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[e-mail oculto]'],
-  [new RegExp(`(?:https?://|www\\.)${URL_REST}`, 'gi'), '[link oculto]'],
-  [
-    new RegExp(`(?:[\\w-]+\\.)*${PROFILE_HOSTS}/${URL_REST}`, 'gi'),
-    '[link oculto]',
-  ],
+export type PersonalData = 'e-mail' | 'link' | 'telefone' | 'CPF' | 'CEP';
+
+const RULES: [RegExp, PersonalData][] = [
+  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, 'e-mail'],
+  [new RegExp(`(?:https?://|www\\.)${URL_REST}`, 'gi'), 'link'],
+  [new RegExp(`(?:[\\w-]+\\.)*${PROFILE_HOSTS}/${URL_REST}`, 'gi'), 'link'],
   [
     new RegExp(`\\b[a-z0-9-]+\\.${PERSONAL_HOSTS}\\b(?:/${URL_REST})?`, 'g'),
-    '[link oculto]',
+    'link',
   ],
   [
-    /((?:site|website|blog|portf[óo]lio)\s*:\s*)[\w-]+(?:\.[\w-]+)+[^\s|,;()]*/gi,
-    '$1[link oculto]',
+    /(?<=(?:site|website|blog|portf[óo]lio)\s*:\s*)[\w-]+(?:\.[\w-]+)+[^\s|,;()]*/gi,
+    'link',
   ],
-  [
-    /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|(?<=CPF\D{0,5})\d{9}-?\d{2}\b/gi,
-    '[CPF oculto]',
-  ],
+  [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|(?<=CPF\D{0,5})\d{9}-?\d{2}\b/gi, 'CPF'],
   [
     new RegExp(
       [
@@ -42,18 +38,25 @@ const RULES: [RegExp, string][] = [
       ].join('|'),
       'g',
     ),
-    '[telefone oculto]',
+    'telefone',
   ],
-  [/\b\d{2}\.?\d{3}-\d{3}\b|(?<=CEP\D{0,5})\d{8}\b/gi, '[CEP oculto]'],
+  [/\b\d{2}\.?\d{3}-\d{3}\b|(?<=CEP\D{0,5})\d{8}\b/gi, 'CEP'],
 ];
 
 /**
- * Tira contato e documento do currículo antes de mandar para a IA. O nome e o
- * resto do texto continuam indo.
+ * Tira contato e documento do currículo antes de mandar para a IA. `onHide`
+ * recebe cada dado retirado. Não muda a quantidade de linhas.
  */
-export function hidePersonalData(text: string): string {
+export function hidePersonalData(
+  text: string,
+  onHide?: (kind: PersonalData, value: string) => void,
+): string {
   return RULES.reduce(
-    (result, [pattern, marker]) => result.replace(pattern, marker),
+    (result, [pattern, kind]) =>
+      result.replace(pattern, (value) => {
+        onHide?.(kind, value);
+        return `[${kind} oculto]`;
+      }),
     text,
   );
 }

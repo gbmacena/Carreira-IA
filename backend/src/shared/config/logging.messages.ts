@@ -1,7 +1,6 @@
 export const LOGGING_MESSAGES = {
   // AIService
   AI_SERVICE_STARTING_ANALYSIS: 'Iniciando análise',
-  AI_SERVICE_PDF_PARSED: 'PDF analisado com sucesso',
   AI_SERVICE_GENERAL_ANALYSIS: 'Realizando análise geral',
   AI_SERVICE_JSON_PARSED: 'JSON analisado com sucesso',
   AI_SERVICE_SCORE_RECALCULATED:
@@ -38,24 +37,15 @@ export const LOGGING_MESSAGES = {
 
   // AnalysisProcessor
   PROCESSOR_STARTING: 'Iniciando processamento de análise',
-  PROCESSOR_READING_PDF: 'Lendo arquivo PDF',
   PROCESSOR_CALLING_AI: 'Chamando serviço de IA',
   PROCESSOR_SUCCESS: 'Análise processada com sucesso',
   PROCESSOR_ERROR: 'Erro ao processar análise {id}',
 
   // UploadService
-  UPLOAD_DIRECTORY_CREATED: 'Diretório de upload criado',
   UPLOAD_FILE_QUEUED: 'Arquivo enviado e enfileirado para análise',
   UPLOAD_ERROR: 'Erro no upload',
-  UPLOAD_ERROR_SAVE: 'Erro ao salvar arquivo',
   UPLOAD_ERROR_RECORD: 'Erro ao criar registro de análise',
   UPLOAD_ERROR_QUEUE: 'Erro ao enfileirar análise',
-
-  // PdfParsingService
-  PDF_READING: 'Lendo arquivo PDF',
-  PDF_PARSING_START: 'Iniciando análise do PDF',
-  PDF_PARSED: 'PDF analisado com sucesso, comprimento do texto: {textLength}',
-  PDF_ERROR: 'Erro ao analisar PDF',
 
   // ScoreCalculationService
   SCORE_CALCULATION:

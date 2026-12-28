@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PdfParsingService } from './services/pdf-parsing.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
 import { GeminiService } from './services/gemini.service';
-import { hidePersonalData } from './utils/hide-personal-data';
 import { Logger } from '../shared/utils/logger.util';
-import { VALIDATION_ERRORS } from '../shared/config/constants.config';
 import {
   LOGGING_MESSAGES,
   formatLogMessage,
@@ -14,31 +11,21 @@ import {
 @Injectable()
 export class AIService {
   constructor(
-    private readonly pdfParsingService: PdfParsingService,
     private readonly promptBuilderService: PromptBuilderService,
     private readonly scoreCalculationService: ScoreCalculationService,
     private readonly geminiService: GeminiService,
   ) {}
 
+  /** `resumeText` já vem sem nome e contatos. */
   async analyzeResume(
-    filePath: string,
+    resumeText: string,
     candidateLevel?: string,
     jobDescription?: string,
   ) {
     try {
       Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_STARTING_ANALYSIS, {
-        filePath,
         candidateLevel,
       });
-
-      const fullText =
-        await this.pdfParsingService.extractTextFromPdf(filePath);
-      if (!fullText || fullText.length < 100) {
-        throw new Error(VALIDATION_ERRORS.INVALID_RESUME_TEXT);
-      }
-      const resumeText = hidePersonalData(fullText);
-
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_PDF_PARSED);
 
       let analysisResult;
       if (jobDescription && jobDescription.trim()) {

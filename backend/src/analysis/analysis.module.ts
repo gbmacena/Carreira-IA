@@ -4,7 +4,6 @@ import { AnalysisService } from './analysis.service';
 import { AnalysisController } from './analysis.controller';
 import { AnalysisProcessor } from './analysis.processor';
 import { AIService } from './ai.service';
-import { PdfParsingService } from './services/pdf-parsing.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
 import { GeminiService } from './services/gemini.service';
@@ -20,7 +19,6 @@ import { GeminiService } from './services/gemini.service';
     AnalysisService,
     AnalysisProcessor,
     AIService,
-    PdfParsingService,
     PromptBuilderService,
     ScoreCalculationService,
     GeminiService,

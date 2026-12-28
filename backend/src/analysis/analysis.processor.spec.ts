@@ -3,7 +3,6 @@ import { AnalysisProcessor } from './analysis.processor';
 import { PrismaService } from '../prisma/prisma.service';
 import { AIService } from './ai.service';
 import { Job } from 'bullmq';
-import * as fs from 'fs';
 
 describe('AnalysisProcessor', () => {
   let processor: AnalysisProcessor;
@@ -48,7 +47,7 @@ describe('AnalysisProcessor', () => {
       const job = {
         data: {
           analysisId: '1',
-          filePath: '/path/to/file.pdf',
+          resumeText: 'texto',
           jobDescription: 'desc',
           candidateLevel: 'JUNIOR',
         },
@@ -70,7 +69,6 @@ describe('AnalysisProcessor', () => {
       };
 
       prismaService.analysis.update.mockResolvedValue({} as any);
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(Buffer.from('test'));
       aiService.analyzeResume.mockResolvedValue(analysisResult);
 
       const result = await processor.process(job);
@@ -78,7 +76,7 @@ describe('AnalysisProcessor', () => {
       expect(result).toEqual({ success: true, analysisId: '1' });
       expect(prismaService.analysis.update).toHaveBeenCalledTimes(2);
       expect(aiService.analyzeResume).toHaveBeenCalledWith(
-        '/path/to/file.pdf',
+        'texto',
         'JUNIOR',
         'desc',
       );
@@ -88,12 +86,11 @@ describe('AnalysisProcessor', () => {
       const job = {
         data: {
           analysisId: '1',
-          filePath: '/path/to/file.pdf',
+          resumeText: 'texto',
         },
       } as Job;
 
       prismaService.analysis.update.mockResolvedValue({} as any);
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(Buffer.from('test'));
       aiService.analyzeResume.mockRejectedValue(new Error('AI Error'));
 
       await expect(processor.process(job)).rejects.toThrow('AI Error');

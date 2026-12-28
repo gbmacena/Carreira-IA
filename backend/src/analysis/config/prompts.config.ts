@@ -54,7 +54,7 @@ Quem só tem estágio ou projetos é ESTAGIO, não JUNIOR.`,
 - strengths e suggestions: 4 itens; weaknesses: 3 itens. Cada item específico, prático e com no máximo 25 palavras
 - sectionFeedback: uma ou duas frases por seção`,
 
-  HIDDEN_DATA: `E-mail, telefone, CPF, CEP e links pessoais foram trocados de propósito por marcadores como [e-mail oculto], por privacidade. Considere que o contato está no currículo original: não desconte nota, não aponte como falha e não sugira incluir contato ou links.`,
+  HIDDEN_DATA: `Nome, e-mail, telefone, CPF, CEP e links pessoais foram trocados de propósito por marcadores como [e-mail oculto], por privacidade. Considere que o nome e o contato estão no currículo original: não desconte nota, não aponte como falha e não sugira incluir nome, contato ou links.`,
 
   BASE_ANALYSIS_PROMPT: `VOCÊ É UM TECH RECRUITER SÊNIOR com 10+ anos de experiência contratando desenvolvedores em startups e empresas de tecnologia.
 A análise deve ser REALISTA, como se estivesse triando este CV para uma vaga competitiva.

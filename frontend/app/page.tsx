@@ -30,7 +30,7 @@ const ANTES_DE_ENVIAR = [
   ],
   [
     "Seus dados",
-    "Cada análise só aparece na sua conta. Ao excluir uma análise, o PDF enviado também é apagado.",
+    "Cada análise só aparece na sua conta. O PDF não fica guardado, e você pode excluir a análise quando quiser.",
   ],
 ];
 

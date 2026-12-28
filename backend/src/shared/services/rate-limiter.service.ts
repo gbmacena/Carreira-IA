@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { LimitReachedException } from '../errors/limit-reached';
 
 interface RateLimitRecord {
   count: number;
@@ -11,39 +12,23 @@ export class RateLimiterService {
   private readonly WINDOW_MS = 24 * 60 * 60 * 1000;
   private readonly MAX_REQUESTS = 5;
 
-  isAllowed(userId: string): boolean {
+  /** Conta um envio, ou recusa se a pessoa já usou os do período. */
+  consume(userId: string): void {
     const now = Date.now();
     const record = this.store.get(userId);
 
     if (!record || now > record.resetTime) {
-      this.store.set(userId, {
-        count: 1,
-        resetTime: now + this.WINDOW_MS,
-      });
-      return true;
+      this.store.set(userId, { count: 1, resetTime: now + this.WINDOW_MS });
+      return;
     }
 
-    if (record.count < this.MAX_REQUESTS) {
-      record.count++;
-      return true;
+    if (record.count >= this.MAX_REQUESTS) {
+      const seconds = Math.ceil((record.resetTime - now) / 1000);
+      throw new LimitReachedException(
+        `Limite diário de análises atingido. Tente novamente em aproximadamente ${Math.ceil(seconds / 3600)} hora(s).`,
+        seconds,
+      );
     }
-
-    return false;
-  }
-
-  getRemainingRequests(userId: string): number {
-    const record = this.store.get(userId);
-    if (!record || Date.now() > record.resetTime) {
-      return this.MAX_REQUESTS;
-    }
-    return Math.max(0, this.MAX_REQUESTS - record.count);
-  }
-
-  getResetTime(userId: string): number {
-    const record = this.store.get(userId);
-    if (!record) {
-      return Date.now();
-    }
-    return record.resetTime;
+    record.count++;
   }
 }

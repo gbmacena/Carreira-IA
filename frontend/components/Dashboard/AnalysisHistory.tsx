@@ -237,8 +237,7 @@ function DeleteDialog({
             {analysis?.fileName}
           </p>
           <p className="mt-2">
-            As notas, os comentários e o PDF enviado são apagados. Não dá para
-            desfazer.
+            As notas e os comentários são apagados. Não dá para desfazer.
           </p>
           {error && (
             <ErroCaneta className="mt-4">

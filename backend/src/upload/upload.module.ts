@@ -1,17 +1,13 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { UploadService } from './upload.service';
-import { UploadController } from './upload.controller';
+import { ResumeModule } from '../resume/resume.module';
 import { RateLimiterService } from '../shared/services/rate-limiter.service';
-import { RateLimitGuard } from '../shared/guards/rate-limit.guard';
+import { UploadController } from './upload.controller';
+import { UploadService } from './upload.service';
 
 @Module({
-  imports: [
-    BullModule.registerQueue({
-      name: 'analysis',
-    }),
-  ],
+  imports: [BullModule.registerQueue({ name: 'analysis' }), ResumeModule],
   controllers: [UploadController],
-  providers: [UploadService, RateLimiterService, RateLimitGuard],
+  providers: [UploadService, RateLimiterService],
 })
 export class UploadModule {}

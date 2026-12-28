@@ -75,6 +75,7 @@ export function useFileUpload(onSuccess: () => void) {
     }
 
     setError("");
+    setFileError("");
     setLoading(true);
 
     try {
@@ -98,6 +99,12 @@ export function useFileUpload(onSuccess: () => void) {
       resetForm();
       onSuccess();
     } catch (err: any) {
+      // O PDF foi lido e não serve: o aviso fica junto do arquivo.
+      if (err.response?.status === 422) {
+        setFileError(requestErrorMessage(err, "Este PDF não pôde ser lido."));
+        return;
+      }
+
       let fallback = "Não foi possível enviar o currículo. Tente de novo.";
 
       if (err.response?.status === 413) {
