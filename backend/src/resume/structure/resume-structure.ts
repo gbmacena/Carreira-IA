@@ -348,7 +348,7 @@ class StructureBuilder {
             item
               .map((line) => this.printLine(line).trim())
               .join('\n')
-              .replace(/(\p{L}-)\n(?=\p{Ll})/gu, '$1')
+              .replace(/(\p{L}-)\n(?=[\p{L}\d])/gu, '$1')
               .replace(BULLET, ''),
           );
           const piece: StoredPiece = { text, itemId: null };

@@ -64,10 +64,72 @@ describe('buildResumeText', () => {
     'Marina',
     'Trabalho com vendas desde sempre',
     'Dados Pessoais',
+    'vendas e atendimento ao cliente',
+    'Rua das Flores',
   ])('na dúvida, não trata "%s" como nome', (line) => {
     const text = build([line]);
     expect(text.contact.name).toBeNull();
     expect(text.hidden).toEqual([line]);
+  });
+
+  it.each([
+    [
+      'mais de cinco palavras',
+      ['Maria Aparecida Conceição de Souza Lima dos Santos', 'Vendedora'],
+      'Maria Aparecida Conceição de Souza Lima dos Santos',
+    ],
+    [
+      'duas linhas ligadas por "da"',
+      ['Rosângela Maria', 'da Silva Couto', 'Enfermeira'],
+      'Rosângela Maria da Silva Couto',
+    ],
+    [
+      'sobrenome na outra linha, confirmado pelo e-mail',
+      ['WESLEY', 'ANTUNES', 'wesley.antunes@example.com'],
+      'WESLEY ANTUNES',
+    ],
+    [
+      'nome e cargo',
+      ['Bruna Tavares - Auxiliar administrativa'],
+      'Bruna Tavares',
+    ],
+    ['nome e área', ['Bruna Tavares – Vendas'], 'Bruna Tavares'],
+    ['rótulo', ['Nome: Bruna Tavares', 'Idade: 22'], 'Bruna Tavares'],
+    [
+      'rótulo em minúsculas',
+      ['CURRICULUM VITAE', 'nome completo: bruna tavares'],
+      'bruna tavares',
+    ],
+    [
+      'em minúsculas, confirmado pelo e-mail',
+      ['bruna tavares', 'brunatavares22@example.com'],
+      'bruna tavares',
+    ],
+  ])('esconde o nome: %s', (_, lines, name) => {
+    const { contact, hidden } = build(lines);
+    expect(contact.name).toBe(name);
+    const seen = hidden.join('\n').toLowerCase();
+    for (const word of name.toLowerCase().split(' ')) {
+      if (word.length > 3) expect(seen).not.toContain(word);
+    }
+    expect(hidden).toHaveLength(lines.length);
+  });
+
+  it('não junta ao nome a linha que não é dele', () => {
+    const lines = ['Marina Lobato', 'Disponível para viagens'];
+    expect(build(lines).contact.name).toBe('Marina Lobato');
+    expect(build(['Marina Lobato', 'Vendas Internas']).contact.name).toBe(
+      'Marina Lobato',
+    );
+  });
+
+  it('registro profissional não é cidade', () => {
+    const { contact } = build([
+      'Rosângela Couto',
+      'Enfermeira | COREN-RJ 000.000',
+      'Niterói - RJ',
+    ]);
+    expect(contact.city).toBe('Niterói, RJ');
   });
 
   it('usa e-mail e telefone do link quando o texto só tem a palavra', () => {

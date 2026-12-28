@@ -1,3 +1,4 @@
+import { plain } from './facts/plain-text';
 import { hidePersonalData, PersonalData } from './hide-personal-data';
 import type { PdfContent } from './pdf-reader.worker';
 
@@ -30,11 +31,15 @@ export const HIDDEN_NAME = '[nome oculto]';
 const HEADER_LINES = 12;
 const MAX_LINKS = 30;
 
+// "COREN-RJ" e "OAB/SP" são registros, não cidades.
 const CITY =
-  /(\p{Lu}[\p{L}'. ]{2,40}?)\s*[-,/–(]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/u;
+  /(\p{Lu}[\p{L}'. ]{2,40}?)(?<!\b(?:COREN|CRM|CREA|CAU|OAB|CRC|CRO|CRP|CRF|CRA|CREF|CRECI|CREFITO|DETRAN))\s*[-,/–(]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/u;
 
 export const DOCUMENT_TITLE = /^(?:curr[íi]cul(?:o|um)(?: vitae)?|cv|resume)$/i;
-const NAME_WORD = /^(?:\p{Lu}[\p{L}'-]*\.?|d[aeo]s?|e)$/u;
+const NAME_WORD = /^(?:\p{Lu}[\p{L}'’-]*\.?|d[aeo]s?|e)$/u;
+const LINKING_WORD = /^(?:d[aeo]s?|e)$/i;
+const MAX_NAME_WORDS = 9;
+const NAME_LABEL = /^nome(?: completo)?\s*:\s*/i;
 const NOT_A_NAME = new RegExp(
   '^(?:' +
     [
@@ -45,6 +50,7 @@ const NOT_A_NAME = new RegExp(
       'developer|engineer|software|full|front|back|frontend|backend|fullstack|devops|tech|lead|product|data|web|mobile|ux|ui|qa',
       'júnior|junior|pleno|sênior|senior|estágio|estagio|trainee|profissional',
       // títulos de seção
+      'rua|avenida|av|travessa|bairro|brasileir[oa]|solteir[oa]|casad[oa]|divorciad[oa]|anos|disponível|disponivel',
       'resumo|perfil|contatos?|objetivos?|experiências?|experiencias?|formação|formacao|habilidades|projetos?|dados|sobre|educação|cursos?|idiomas?|competências?|informações|pessoais',
     ].join('|') +
     ')$',
@@ -55,9 +61,13 @@ export function buildResumeText({ lines, links }: PdfContent): ResumeText {
   const name = findName(lines);
   // Aplicado no texto inteiro porque um rótulo pode estar na linha de cima.
   let hidden = hidePersonalData(lines.join('\n')).split('\n');
-  if (name) hidden = hidden.map((line) => hideName(line, name));
+  for (const { line, text } of name?.parts ?? []) {
+    hidden[line] = hideName(hidden[line], text);
+  }
+  if (name) hidden = hidden.map((line) => hideName(line, name.full));
 
-  return { original: lines, hidden, contact: findContact(lines, links, name) };
+  const contact = findContact(lines, links, name?.full ?? null);
+  return { original: lines, hidden, contact };
 }
 
 export function sourceContact({
@@ -71,23 +81,74 @@ export function sourceContact({
   return { ...contact, originalLines: Object.fromEntries(changed) };
 }
 
+interface FoundName {
+  full: string;
+  /** O nome pode estar em duas linhas. */
+  parts: { line: number; text: string }[];
+}
+
 /** Na dúvida devolve null, e a linha segue como texto. */
-function findName(lines: string[]): string | null {
-  const first = lines.find((line) => !DOCUMENT_TITLE.test(line.trim())) ?? '';
-  const words = first
-    .split(/[\t|•·,]/)[0]
-    .trim()
-    .split(' ');
+function findName(lines: string[]): FoundName | null {
+  const labelled = lines
+    .slice(0, HEADER_LINES)
+    .findIndex((line) => NAME_LABEL.test(line.trim()));
+  const at =
+    labelled >= 0
+      ? labelled
+      : lines.findIndex(
+          (line) => line.trim() && !DOCUMENT_TITLE.test(line.trim()),
+        );
+  if (at < 0) return null;
 
-  // Em alguns modelos o cargo vem na mesma linha do nome.
+  const { words, isWhole } = nameWords(
+    lines[at].trim().replace(NAME_LABEL, ''),
+  );
+  const email = lines
+    .join(' ')
+    .match(/[\w.+-]+(?=@)/)?.[0]
+    .toLowerCase();
+  const inEmail = (list: string[]) =>
+    list.some(
+      (word) =>
+        word.length > 2 &&
+        !LINKING_WORD.test(word) &&
+        email?.includes(plain(word)),
+    );
+  // Em minúsculas, só com prova: o rótulo "Nome:" ou a palavra no e-mail.
+  const isTrusted = labelled >= 0 || inEmail(words);
+  const looksLikeName = (list: string[]) =>
+    list.length > 0 &&
+    list.length <= MAX_NAME_WORDS &&
+    list.every((word) =>
+      isTrusted ? /^\p{L}[\p{L}'’-]*\.?$/u.test(word) : NAME_WORD.test(word),
+    );
+  if (!looksLikeName(words)) return null;
+
+  const parts = [{ line: at, text: words.join(' ') }];
+  const next = nameWords(lines[at + 1]?.trim() ?? '');
+  const continues =
+    isWhole &&
+    next.isWhole &&
+    looksLikeName(next.words) &&
+    (LINKING_WORD.test(words[words.length - 1]) ||
+      LINKING_WORD.test(next.words[0]) ||
+      inEmail(next.words) ||
+      (words.length === 1 && next.words.length <= 4 && isTrusted));
+  if (continues) parts.push({ line: at + 1, text: next.words.join(' ') });
+
+  const full = parts.map(({ text }) => text).join(' ');
+  return full.includes(' ') ? { full, parts } : null;
+}
+
+/** As palavras antes do cargo, do contato ou do traço. */
+function nameWords(line: string): { words: string[]; isWhole: boolean } {
+  const [first] = line.split(/[\t|•·,;:/(]|\s[–—-]\s/);
+  const words = first.trim().split(/\s+/).filter(Boolean);
   const role = words.findIndex((word) => NOT_A_NAME.test(word));
-  const candidate = role < 0 ? words : words.slice(0, role);
-
-  const isName =
-    candidate.length >= 2 &&
-    candidate.length <= 5 &&
-    candidate.every((word) => NAME_WORD.test(word));
-  return isName ? candidate.join(' ') : null;
+  return {
+    words: role < 0 ? words : words.slice(0, role),
+    isWhole: role < 0 && first === line,
+  };
 }
 
 function hideName(line: string, name: string): string {

@@ -239,6 +239,31 @@ describe('buildResume', () => {
     expect(draft.sections[0].entries[0].org).toBeNull();
   });
 
+  it('palavra com hífen partida na quebra de linha volta inteira', () => {
+    const lines = [
+      'Ana Lima',
+      'Resumo',
+      'Enfermeira de UTI, com COREN-',
+      'RJ ativo.',
+    ];
+    const draft = buildResume(
+      {
+        nameLine: 1,
+        sections: [
+          { type: 'PROFILE', titleLine: 2, entries: [{ items: [[3, 4]] }] },
+        ],
+      },
+      [],
+      {
+        lines,
+        contact: sourceContact(buildResumeText({ pages: 1, lines, links: [] })),
+      },
+    );
+    expect(draft.items[0].originalText).toBe(
+      'Enfermeira de UTI, com COREN-RJ ativo.',
+    );
+  });
+
   it('um trecho não engole o emprego seguinte', () => {
     const { sections } = build(
       change(({ sections: [, experience] }) => {
