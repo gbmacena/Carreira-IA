@@ -17,7 +17,7 @@ const caneta = Kalam({
 export const metadata: Metadata = {
   title: "CarreiraAI: seu currículo corrigido",
   description:
-    "Envie o currículo em PDF e receba nota por critério, comentário em cada seção e sugestões do que reescrever. Se quiser, compare com uma vaga.",
+    "Envie o currículo em PDF e receba nota por critério. A IA pergunta o que falta, reescreve frase por frase e você baixa o PDF novo em um de três visuais.",
   icons: {
     icon: { url: "/favicon.svg", type: "image/svg+xml" },
   },
