@@ -7,7 +7,7 @@ describe('AnalysisQueue', () => {
     jest.useFakeTimers();
     const add = jest.fn(() => new Promise(() => {}));
     const result = new AnalysisQueue({ add } as any)
-      .add('a1')
+      .add('analyze', 'a1')
       .catch((error) => error);
     await jest.advanceTimersByTimeAsync(3000);
 

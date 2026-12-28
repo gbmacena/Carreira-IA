@@ -76,6 +76,14 @@ export function buildResponseSchema(withJob: boolean) {
   return object({ analysis: analysisSchema(withJob), structure, questions });
 }
 
+/** Formato da segunda chamada. */
+export const REWRITE_SCHEMA = object({
+  items: {
+    type: 'array',
+    items: object({ id: text, text, strong: { ...list, maxItems: 2 } }),
+  },
+});
+
 function analysisSchema(withJob: boolean) {
   return object({
     scores: sameType(SCORE_KEYS, number),

@@ -31,7 +31,7 @@ describe('API sem worker (e2e)', () => {
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(await status()).toBe('PENDING');
     const queue = api.app.get<Queue>(getQueueToken('analysis'));
-    expect(await queue.getWaitingCount()).toBe(1);
+    expect(await queue.getPrioritizedCount()).toBe(1);
 
     delete process.env.PROCESS_QUEUE;
     worker = await startApp({ generate }, { keepData: true });

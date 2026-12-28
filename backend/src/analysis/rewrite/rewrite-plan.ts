@@ -1,0 +1,98 @@
+import { Prisma } from '@prisma/client';
+import { hidePersonalData } from '../../resume/hide-personal-data';
+import { GuardSource } from '../../resume/facts/guard';
+import { StoredSection } from '../../resume/structure/resume-structure';
+
+export const MAX_ITEMS = 25;
+export const MAX_CHARACTERS = 9000;
+
+export const REWRITE_FIELDS = {
+  items: { orderBy: { position: 'asc' }, include: { question: true } },
+  analysis: {
+    select: {
+      userId: true,
+      candidateLevel: true,
+      jobDescription: true,
+      jobMatch: true,
+    },
+  },
+} satisfies Prisma.ResumeInclude;
+
+export type ResumeToRewrite = Prisma.ResumeGetPayload<{
+  include: typeof REWRITE_FIELDS;
+}>;
+
+/** O que a IA recebe de cada trecho. */
+export interface RewriteRequest {
+  id: string;
+  texto: string;
+  cabecalho?: string;
+  pergunta?: string;
+  resposta?: string;
+}
+
+export interface PlannedItem {
+  itemId: string;
+  request: RewriteRequest;
+  source: GuardSource;
+}
+
+/**
+ * Escolhe os trechos que cabem na chamada: primeiro os que têm resposta, depois
+ * na ordem do currículo, que costuma ser do mais recente ao mais antigo.
+ */
+export function planRewrite({
+  items,
+  structure,
+  analysis,
+}: ResumeToRewrite): PlannedItem[] {
+  const profile = itemsOf(structure as unknown as StoredSection[], 'PROFILE');
+  const missingKeywords = (analysis.jobMatch as any)?.missingKeywords ?? [];
+
+  const planned = items.map((item, index): PlannedItem => {
+    const isProfile = profile.has(item.id);
+    const answer = item.question?.answer
+      ? hidePersonalData(item.question.answer)
+      : null;
+    return {
+      itemId: item.id,
+      request: {
+        id: `t${index + 1}`,
+        ...(!isProfile && item.answerScope && { cabecalho: item.answerScope }),
+        texto: item.originalText,
+        ...(answer && { pergunta: item.question.text, resposta: answer }),
+      },
+      source: {
+        original: item.originalText,
+        answer,
+        ...(isProfile
+          ? { wholeResume: item.answerScope }
+          : { head: item.answerScope }),
+        job: analysis.jobDescription,
+        missingKeywords,
+      },
+    };
+  });
+
+  let characters = 0;
+  return [
+    ...planned.filter(({ source }) => source.answer),
+    ...planned.filter(({ source }) => !source.answer),
+  ]
+    .slice(0, MAX_ITEMS)
+    .filter(({ request }) => {
+      const size = Object.values(request).join('').length;
+      if (characters + size > MAX_CHARACTERS) return false;
+      characters += size;
+      return true;
+    });
+}
+
+function itemsOf(sections: StoredSection[], type: string): Set<string> {
+  return new Set(
+    sections
+      .filter((section) => section.type === type)
+      .flatMap(({ entries }) => entries.flatMap(({ items }) => items))
+      .map(({ itemId }) => itemId),
+  );
+}

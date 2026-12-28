@@ -55,7 +55,7 @@ describe('SubmissionService', () => {
       name: 'Ana Souza',
       email: 'ana@example.com',
     });
-    expect(add).toHaveBeenCalledWith('1');
+    expect(add).toHaveBeenCalledWith('analyze', '1');
   });
 
   it('guarda o nome do arquivo com acento', async () => {

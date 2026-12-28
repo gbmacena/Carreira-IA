@@ -85,7 +85,7 @@ export class SubmissionService {
     }
 
     try {
-      await this.queue.add(analysis.id);
+      await this.queue.add('analyze', analysis.id);
     } catch (error) {
       // A rotina de resgate põe na fila depois.
       Logger.error('SubmissionService', 'Análise fora da fila', error);

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { RewriteRequest } from '../rewrite/rewrite-plan';
 import { PROMPT_TEMPLATES } from '../config/prompts.config';
 import { LevelWeights, getWeightsForLevel } from '../config/scoring.config';
 
@@ -30,6 +31,23 @@ export class PromptBuilderService {
     ]
       .filter(Boolean)
       .join('\n\n');
+  }
+
+  /** Segunda chamada: reescrever os trechos escolhidos. */
+  buildRewritePrompt(
+    items: RewriteRequest[],
+    jobDescription?: string,
+    candidateLevel?: string,
+  ): string {
+    return [
+      PROMPT_TEMPLATES.REWRITE,
+      PROMPT_TEMPLATES.DATA_ONLY,
+      this.data({
+        ...(candidateLevel && { nivel: candidateLevel }),
+        ...(jobDescription && { vaga: jobDescription }),
+        trechos: items,
+      }),
+    ].join('\n\n');
   }
 
   /** Em JSON, o texto de fora não consegue fechar o bloco e virar instrução. */

@@ -7,6 +7,11 @@ import { AnalysisController } from './analysis.controller';
 import { AnalysisProcessor } from './analysis.processor';
 import { ANALYSIS_QUEUE, AnalysisQueue } from './analysis.queue';
 import { AnalysisService } from './analysis.service';
+import { ResumeEditorService } from './editor/resume-editor.service';
+import { AnalyzeJob } from './jobs/analyze.job';
+import { RewriteJob } from './jobs/rewrite.job';
+import { ResumeController } from './resume.controller';
+import { RewriterService } from './rewrite/rewriter.service';
 import { RescueService } from './rescue.service';
 import { AiRunnerService } from './services/ai-runner.service';
 import { GeminiService } from './services/gemini.service';
@@ -20,13 +25,17 @@ import { SubmissionService } from './submission.service';
     LimitsModule,
     ResumeModule,
   ],
-  controllers: [AnalysisController],
+  controllers: [AnalysisController, ResumeController],
   providers: [
     AnalysisService,
     SubmissionService,
     AnalysisQueue,
     AnalysisProcessor,
+    AnalyzeJob,
+    RewriteJob,
     RescueService,
+    ResumeEditorService,
+    RewriterService,
     AIService,
     PromptBuilderService,
     ScoreCalculationService,

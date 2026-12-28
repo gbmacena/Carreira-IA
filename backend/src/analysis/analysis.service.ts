@@ -82,7 +82,7 @@ export class AnalysisService {
     // `deleteMany` não falha se outra aba excluiu antes.
     await this.prisma.analysis.deleteMany({ where: { id, userId } });
     await this.queue
-      .remove(id)
+      .removeAll(id)
       .catch((error) =>
         Logger.error('AnalysisService', 'Trabalho não saiu da fila', error),
       );

@@ -68,3 +68,31 @@ export const rawAnswer = (content: unknown) => ({
 
 export const geminiAnswer = (...content: Parameters<typeof readingAnswer>) =>
   rawAnswer(readingAnswer(...content));
+
+/** O bloco de dados que foi no prompt. */
+export const dataIn = (prompt: string) =>
+  JSON.parse(prompt.slice(prompt.lastIndexOf('DADOS:\n') + 7));
+
+export const isRewrite = ({ schema }: { schema?: any }) =>
+  Boolean(schema?.properties?.items);
+
+type Rewritten = string | { text: string; strong?: string[] };
+
+/**
+ * Segunda chamada. `phrases` diz a frase nova de cada original; o que não
+ * estiver lá volta igual.
+ */
+export function rewriteAnswer(
+  prompt: string,
+  phrases: Record<string, Rewritten> = {},
+) {
+  const items = dataIn(prompt).trechos.map(({ id, texto }) => {
+    const answer = phrases[texto] ?? texto;
+    return {
+      id,
+      strong: [],
+      ...(typeof answer === 'string' ? { text: answer } : answer),
+    };
+  });
+  return rawAnswer({ items });
+}

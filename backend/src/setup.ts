@@ -22,5 +22,7 @@ export function configureApp(app: NestExpressApplication): void {
       .split(',')
       .map((origin) => origin.trim()),
     credentials: true,
+    // Sem isso a tela não lê o nome do PDF nem o número de páginas.
+    exposedHeaders: ['Content-Disposition', 'X-Resume-Pages'],
   });
 }

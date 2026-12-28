@@ -66,9 +66,10 @@ describe('Análises (e2e)', () => {
   const row = (id: string) => t.prisma.analysis.findUnique({ where: { id } });
   const emptyQueue = () =>
     until(async () => {
-      const { delayed, active, waiting } = await queue.getJobCounts();
+      const { delayed, active, waiting, prioritized } =
+        await queue.getJobCounts();
       // O resgate agendado fica em `delayed`.
-      return delayed + active + waiting <= 1;
+      return delayed + active + waiting + prioritized <= 1;
     });
 
   it('do PDF ao resultado, sem mandar nome e contatos para a IA', async () => {
@@ -281,10 +282,15 @@ describe('Análises (e2e)', () => {
       const { body } = await send().expect(201);
       await waitFor(body.id, 'PROCESSING');
 
+      const withoutOwner = () =>
+        t.prisma.aiCall.count({ where: { analysisId: null } });
+      const before = await withoutOwner();
       await remove(body.id).expect(204);
       open();
       await emptyQueue();
 
+      // A chamada gastou cota, então continua na conta, sem dono.
+      expect(await withoutOwner()).toBe(before + 1);
       expect(await row(body.id)).toBeNull();
       expect(failed).not.toHaveBeenCalled();
       expect(generate).toHaveBeenCalledTimes(1);
