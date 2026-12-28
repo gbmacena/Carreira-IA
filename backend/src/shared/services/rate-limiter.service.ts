@@ -31,4 +31,10 @@ export class RateLimiterService {
     }
     record.count++;
   }
+
+  /** Devolve um envio que não virou análise. */
+  refund(userId: string): void {
+    const record = this.store.get(userId);
+    if (record?.count) record.count--;
+  }
 }

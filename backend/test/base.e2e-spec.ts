@@ -1,6 +1,6 @@
 import Redis from 'ioredis';
 import { REDIS } from '../src/redis/redis.module';
-import { createAccount, startApp, TestApp } from './helpers';
+import { startApp, TestApp } from './helpers';
 
 describe('Base (e2e)', () => {
   let t: TestApp;
@@ -11,21 +11,27 @@ describe('Base (e2e)', () => {
   afterAll(() => t.close());
 
   it('cria conta, entra e abre os próprios dados', async () => {
-    const account = await createAccount(t);
+    const email = 'pessoa@teste.local';
+    const password = 'senha-de-teste';
+    const created = await t
+      .http()
+      .post('/auth/register')
+      .send({ name: 'Pessoa de Teste', email, password })
+      .expect(201);
 
     const { body } = await t
       .http()
       .post('/auth/login')
-      .send({ email: account.email, password: account.password })
+      .send({ email, password })
       .expect(200);
     await t
       .http()
       .get('/auth/me')
       .auth(body.accessToken, { type: 'bearer' })
       .expect(200, {
-        id: account.id,
+        id: created.body.user.id,
         name: 'Pessoa de Teste',
-        email: account.email,
+        email,
       });
     await t.http().get('/auth/me').expect(401);
   });

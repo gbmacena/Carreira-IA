@@ -4,6 +4,7 @@ import { Logger } from '../../shared/utils/logger.util';
 import { AnalysisResult } from '../../shared/types/analysis.types';
 import { GEMINI_CONFIG } from '../../shared/config/gemini.config';
 import { VALIDATION_ERRORS } from '../../shared/config/constants.config';
+import { AiError, AiErrorKind } from '../../shared/errors/ai-error';
 import { LOGGING_MESSAGES } from '../../shared/config/logging.messages';
 import {
   buildResponseSchema,
@@ -51,7 +52,7 @@ export class GeminiService {
         LOGGING_MESSAGES.GEMINI_ERROR_PARSE,
         `status ${interaction.status}`,
       );
-      throw new Error(VALIDATION_ERRORS.AI_INVALID_RESPONSE);
+      throw new AiError('invalid');
     }
 
     return this.parse(interaction.output_text, withJob);
@@ -100,7 +101,7 @@ export class GeminiService {
           !error?.status || this.errorCode(error) === 'quota_exceeded';
         const retry = onlyOtherModel ? !isFallback : busy;
         if (!retry || delay === undefined) {
-          throw new Error(this.describe(error));
+          throw new AiError(this.classify(error));
         }
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
@@ -111,28 +112,27 @@ export class GeminiService {
     return error?.error?.error?.code ?? error?.error?.code;
   }
 
-  /** Troca o erro da API por uma mensagem que pode aparecer na tela. */
-  private describe(error: any): string {
+  private classify(error: any): AiErrorKind {
     const status = error?.status;
 
     if (BLOCKED_CODES.includes(this.errorCode(error))) {
-      return VALIDATION_ERRORS.AI_BLOCKED;
+      return 'blocked';
     }
     if (status === 429) {
-      return VALIDATION_ERRORS.AI_LIMIT_REACHED;
+      return this.errorCode(error) === 'quota_exceeded' ? 'quota' : 'busy';
     }
     if (
       status === 401 ||
       status === 403 ||
       /api.?key/i.test(error?.message ?? '')
     ) {
-      return VALIDATION_ERRORS.AI_AUTH_FAILED;
+      return 'auth';
     }
     // Sem status: tempo esgotado ou queda de conexão.
     if (!status || status >= 500) {
-      return VALIDATION_ERRORS.AI_UNAVAILABLE;
+      return 'busy';
     }
-    return VALIDATION_ERRORS.AI_INVALID_RESPONSE;
+    return 'invalid';
   }
 
   private parse(content: string, withJob: boolean): AnalysisResult {
@@ -148,7 +148,7 @@ export class GeminiService {
       return parsed;
     } catch (error) {
       Logger.error('GeminiService', LOGGING_MESSAGES.GEMINI_ERROR_PARSE, error);
-      throw new Error(VALIDATION_ERRORS.AI_INVALID_RESPONSE);
+      throw new AiError('invalid');
     }
   }
 }

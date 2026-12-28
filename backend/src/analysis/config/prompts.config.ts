@@ -1,3 +1,6 @@
+/** Muda junto com as instruções: resultado de outra versão não é reaproveitado. */
+export const PROMPT_VERSION = 'analise-1';
+
 export const PROMPT_TEMPLATES = {
   LEVEL_CONTEXTS: {
     ESTAGIO: `PERFIL: Estagiário/Trainee (0-1 ano de experiência formal)

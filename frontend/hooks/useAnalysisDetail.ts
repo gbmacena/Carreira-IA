@@ -15,7 +15,7 @@ export const useAnalysisDetail = (analysisId: string | string[]) => {
   const fetchAnalysis = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await api.get(`/analysis/${analysisId}`);
+      const response = await api.get(`/analyses/${analysisId}`);
 
       setAnalysis(response.data);
     } catch (error: any) {

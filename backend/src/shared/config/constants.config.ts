@@ -8,10 +8,6 @@ export const ANALYSIS_STATUS = {
 export type AnalysisStatus =
   (typeof ANALYSIS_STATUS)[keyof typeof ANALYSIS_STATUS];
 
-export const FILE_CONFIG = {
-  MAX_FILE_SIZE_MB: 5,
-} as const;
-
 export const VALIDATION_ERRORS = {
   FILE_NOT_PROVIDED: 'Arquivo não fornecido',
   ONLY_PDF_ALLOWED: 'Apenas arquivos PDF são permitidos',
@@ -20,10 +16,12 @@ export const VALIDATION_ERRORS = {
   INVALID_LEVEL: 'Nível inválido. Escolha Estágio, Júnior, Pleno ou Sênior.',
   JOB_TOO_LONG:
     'A descrição da vaga passa de 10.000 caracteres. Deixe só os requisitos e as atividades.',
-  FILE_TOO_LARGE: 'Arquivo muito grande',
+  FILE_TOO_LARGE: 'Este PDF passa de 5 MB. Envie uma versão menor.',
   API_KEY_NOT_CONFIGURED: 'GEMINI_API_KEY não está configurada',
-  ANALYSIS_RECORD_FAILED: 'Falha ao criar registro de análise',
-  ANALYSIS_QUEUE_FAILED: 'Falha ao enfileirar análise',
+  SUBMISSION_CONFLICT:
+    'Este currículo mudou de situação durante o envio. Envie de novo.',
+  ANALYSIS_FAILED: 'Erro ao processar análise. Tente novamente.',
+  ANALYSIS_INTERRUPTED: 'A leitura foi interrompida. Envie de novo.',
   ANALYSIS_NOT_FOUND: 'Análise não encontrada',
   EMAIL_IN_USE: 'Email já está em uso',
   REGISTRATION_FAILED: 'Falha no registro do usuário',

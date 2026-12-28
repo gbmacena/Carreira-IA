@@ -1,125 +1,119 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { unlink } from 'fs/promises';
 import { PrismaService } from '../prisma/prisma.service';
-import { ErrorHandler } from '../shared/utils/error-handler.util';
-import { Logger } from '../shared/utils/logger.util';
-import { VALIDATION_ERRORS } from '../shared/config/constants.config';
 import {
-  LOGGING_MESSAGES,
-  formatLogMessage,
-} from '../shared/config/logging.messages';
-import * as fs from 'fs';
+  ANALYSIS_STATUS,
+  VALIDATION_ERRORS,
+} from '../shared/config/constants.config';
+import { Logger } from '../shared/utils/logger.util';
+import { AnalysisQueue } from './analysis.queue';
+import { AnalysisDetail, AnalysisSummary } from './dto/analysis.response';
+
+const SUMMARY_FIELDS = {
+  id: true,
+  fileName: true,
+  status: true,
+  createdAt: true,
+  completedAt: true,
+  estimatedLevel: true,
+  errorMessage: true,
+  waitingUntil: true,
+  resume: { select: { status: true } },
+} satisfies Prisma.AnalysisSelect;
+
+const DETAIL_FIELDS = {
+  ...SUMMARY_FIELDS,
+  candidateLevel: true,
+  overallScore: true,
+  atsScore: true,
+  scores: true,
+  generalSummary: true,
+  strengths: true,
+  weaknesses: true,
+  suggestions: true,
+  sectionFeedback: true,
+  jobMatch: true,
+} satisfies Prisma.AnalysisSelect;
 
 @Injectable()
 export class AnalysisService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly queue: AnalysisQueue,
+  ) {}
 
-  async getAnalysis(analysisId: string, userId: string) {
-    try {
-      Logger.info('AnalysisService', LOGGING_MESSAGES.ANALYSIS_GETTING, {
-        analysisId,
-        userId,
-      });
-
-      const analysis = await this.findAnalysisByIdAndUser(analysisId, userId);
-
-      Logger.info('AnalysisService', LOGGING_MESSAGES.ANALYSIS_RETRIEVED);
-      // O caminho do arquivo no servidor não interessa a quem usa a API.
-      return { ...analysis, filePath: undefined };
-    } catch (error) {
-      ErrorHandler.handleError(error, 'AnalysisService.getAnalysis');
-    }
-  }
-
-  async getHistory(userId: string) {
-    try {
-      Logger.info(
-        'AnalysisService',
-        LOGGING_MESSAGES.ANALYSIS_GETTING_HISTORY,
-        { userId },
-      );
-
-      const analyses = await this.prisma.analysis.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          fileName: true,
-          status: true,
-          createdAt: true,
-          completedAt: true,
-          estimatedLevel: true,
-          errorMessage: true,
-        },
-      });
-
-      Logger.info(
-        'AnalysisService',
-        formatLogMessage(LOGGING_MESSAGES.ANALYSIS_HISTORY_RETRIEVED, {
-          count: analyses.length,
-        }),
-      );
-      return analyses;
-    } catch (error) {
-      ErrorHandler.handleError(error, 'AnalysisService.getHistory');
-    }
-  }
-
-  async deleteAnalysis(analysisId: string, userId: string) {
-    try {
-      Logger.info('AnalysisService', LOGGING_MESSAGES.ANALYSIS_DELETING, {
-        analysisId,
-        userId,
-      });
-
-      const analysis = await this.findAnalysisByIdAndUser(analysisId, userId);
-
-      await this.removeAnalysisFile(analysis.filePath);
-
-      await this.prisma.analysis.delete({
-        where: { id: analysisId },
-      });
-
-      Logger.info('AnalysisService', LOGGING_MESSAGES.ANALYSIS_DELETED);
-      return { message: 'Análise deletada com sucesso' };
-    } catch (error) {
-      ErrorHandler.handleError(error, 'AnalysisService.deleteAnalysis');
-    }
-  }
-
-  private async findAnalysisByIdAndUser(analysisId: string, userId: string) {
-    const analysis = await this.prisma.analysis.findFirst({
-      where: {
-        id: analysisId,
-        userId,
-      },
+  async list(userId: string): Promise<AnalysisSummary[]> {
+    const analyses = await this.prisma.analysis.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: SUMMARY_FIELDS,
     });
+    return analyses.map(({ resume, ...analysis }) => ({
+      ...analysis,
+      resumeStatus: resume?.status ?? null,
+    }));
+  }
 
+  async get(id: string, userId: string): Promise<AnalysisDetail> {
+    const analysis = await this.prisma.analysis.findFirst({
+      where: { id, userId },
+      select: DETAIL_FIELDS,
+    });
+    if (!analysis) {
+      throw new NotFoundException(VALIDATION_ERRORS.ANALYSIS_NOT_FOUND);
+    }
+    return analysis;
+  }
+
+  /** Vale em qualquer situação: o trabalho em andamento termina sem gravar. */
+  async delete(id: string, userId: string): Promise<void> {
+    const analysis = await this.prisma.analysis.findFirst({
+      where: { id, userId },
+      select: { filePath: true },
+    });
     if (!analysis) {
       throw new NotFoundException(VALIDATION_ERRORS.ANALYSIS_NOT_FOUND);
     }
 
-    return analysis;
+    // `deleteMany` não falha se outra aba excluiu antes.
+    await this.prisma.analysis.deleteMany({ where: { id, userId } });
+    await this.queue
+      .remove(id)
+      .catch((error) =>
+        Logger.error('AnalysisService', 'Trabalho não saiu da fila', error),
+      );
+    if (analysis.filePath) await this.removeOldFile(analysis.filePath);
   }
 
-  private async removeAnalysisFile(filePath: string): Promise<void> {
-    if (!filePath) return;
+  /** Encerra uma análise que não vai terminar. False se ela não existe mais. */
+  async fail(id: string, errorMessage: string): Promise<boolean> {
+    const { count } = await this.prisma.analysis.updateMany({
+      where: {
+        id,
+        status: { in: [ANALYSIS_STATUS.PENDING, ANALYSIS_STATUS.PROCESSING] },
+      },
+      data: {
+        status: ANALYSIS_STATUS.FAILED,
+        errorMessage,
+        waitingUntil: null,
+        // Livre para a pessoa enviar o mesmo currículo de novo.
+        contentHash: null,
+        sourceLines: Prisma.DbNull,
+        contact: Prisma.DbNull,
+      },
+    });
+    return count > 0;
+  }
 
+  /** Análises antigas ainda têm o PDF no disco. */
+  private async removeOldFile(filePath: string): Promise<void> {
     try {
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-        Logger.info(
-          'AnalysisService',
-          formatLogMessage(LOGGING_MESSAGES.ANALYSIS_REMOVING_FILE, {
-            filePath,
-          }),
-        );
-      }
+      await unlink(filePath);
     } catch (error) {
-      Logger.error(
-        'AnalysisService',
-        LOGGING_MESSAGES.ANALYSIS_ERROR_REMOVE_FILE,
-        error,
-      );
+      if (error.code !== 'ENOENT') {
+        Logger.error('AnalysisService', 'PDF antigo não foi apagado', error);
+      }
     }
   }
 }

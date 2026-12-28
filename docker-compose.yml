@@ -46,6 +46,8 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?defina JWT_REFRESH_SECRET no arquivo .env}
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 3001
+      # A fila fica com o serviço worker.
+      PROCESS_QUEUE: "false"
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
     ports:

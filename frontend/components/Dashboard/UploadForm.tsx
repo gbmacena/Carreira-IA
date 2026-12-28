@@ -17,7 +17,7 @@ const formatSize = (bytes: number) =>
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<false | "new" | "repeated">(false);
   const sentRef = useRef<HTMLParagraphElement>(null);
 
   // O botão apaga ao limpar o formulário; o foco vai para a confirmação.
@@ -33,8 +33,8 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
     handleFileChange,
     updateFormData,
     submitUpload,
-  } = useFileUpload(() => {
-    setSent(true);
+  } = useFileUpload((repeated) => {
+    setSent(repeated ? "repeated" : "new");
     onUploadSuccess();
   });
 
@@ -180,7 +180,9 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
               tabIndex={-1}
               className="mt-3 font-bold leading-snug"
             >
-              Currículo enviado. Acompanhe na lista de análises.
+              {sent === "repeated"
+                ? "Você já enviou este currículo. O resultado está na lista de análises."
+                : "Currículo enviado. Acompanhe na lista de análises."}
             </p>
           )}
         </div>

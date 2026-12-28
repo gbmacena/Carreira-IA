@@ -27,6 +27,17 @@ const refuse = (status: number, message: string) => () =>
   Promise.reject({ response: { status, data: { message } } });
 
 describe("useFileUpload", () => {
+  it.each([
+    ["currículo novo", 201, false],
+    ["currículo já enviado", 200, true],
+  ])("avisa que terminou: %s", async (_, status, repeated) => {
+    const { result, onSuccess } = await send(async () => ({ status }));
+
+    expect(post.mock.calls.at(-1)[0]).toBe("/analyses");
+    expect(onSuccess).toHaveBeenCalledWith(repeated);
+    expect(result.current.formData.file).toBeNull();
+  });
+
   it("mostra junto do arquivo o aviso de PDF escaneado", async () => {
     const { result, onSuccess } = await send(
       refuse(422, "Este PDF parece escaneado"),

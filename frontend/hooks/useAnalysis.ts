@@ -15,7 +15,7 @@ export function useAnalysis() {
   const loadHistory = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await api.get("/analysis/history");
+      const response = await api.get("/analyses");
       setAnalyses(response.data);
       setLoaded(true);
       setError(false);
@@ -31,7 +31,7 @@ export function useAnalysis() {
 
   const deleteAnalysis = async (analysisId: string) => {
     try {
-      await api.delete(`/analysis/${analysisId}`);
+      await api.delete(`/analyses/${analysisId}`);
       await loadHistory();
     } catch (err: any) {
       console.error("Erro ao deletar análise:", err);

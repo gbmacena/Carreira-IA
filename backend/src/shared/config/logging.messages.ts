@@ -22,31 +22,6 @@ export const LOGGING_MESSAGES = {
   AUTH_LOGOUT_SUCCESS: 'Usuário desconectado com sucesso',
   AUTH_ERROR_LOGOUT: 'Erro ao desconectar',
 
-  // AnalysisService
-  ANALYSIS_GETTING: 'Obtendo análise',
-  ANALYSIS_RETRIEVED: 'Análise recuperada com sucesso',
-  ANALYSIS_ERROR_GET: 'Erro ao obter análise',
-  ANALYSIS_GETTING_HISTORY: 'Obtendo histórico de análises',
-  ANALYSIS_HISTORY_RETRIEVED: 'Histórico recuperado: {count} análises',
-  ANALYSIS_ERROR_HISTORY: 'Erro ao obter histórico',
-  ANALYSIS_DELETING: 'Deletando análise',
-  ANALYSIS_DELETED: 'Análise deletada com sucesso',
-  ANALYSIS_ERROR_DELETE: 'Erro ao deletar análise',
-  ANALYSIS_REMOVING_FILE: 'Arquivo removido: {filePath}',
-  ANALYSIS_ERROR_REMOVE_FILE: 'Erro ao remover arquivo',
-
-  // AnalysisProcessor
-  PROCESSOR_STARTING: 'Iniciando processamento de análise',
-  PROCESSOR_CALLING_AI: 'Chamando serviço de IA',
-  PROCESSOR_SUCCESS: 'Análise processada com sucesso',
-  PROCESSOR_ERROR: 'Erro ao processar análise {id}',
-
-  // UploadService
-  UPLOAD_FILE_QUEUED: 'Arquivo enviado e enfileirado para análise',
-  UPLOAD_ERROR: 'Erro no upload',
-  UPLOAD_ERROR_RECORD: 'Erro ao criar registro de análise',
-  UPLOAD_ERROR_QUEUE: 'Erro ao enfileirar análise',
-
   // ScoreCalculationService
   SCORE_CALCULATION:
     'Cálculo de pontuação para nível {level}: Formatação: {fmt}×{fmtw}={fmtr}, Clareza: {clr}×{clrw}={clrr}, Experiência: {exp}×{expw}={expr}, Habilidades: {hab}×{habw}={habr}, Impacto: {imp}×{impw}={impr}, Total: {total}',

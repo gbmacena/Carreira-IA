@@ -9,8 +9,8 @@ interface AnalysisFailure {
 const INTERNAL_DETAIL = /\/[\w.-]+\/|[A-Z]+_[A-Z_]+/;
 
 /**
- * Explica a falha gravada pelo worker (formatErrorMessage em
- * backend/src/analysis/analysis.processor.ts). A ordem importa: a mensagem de
+ * Explica a falha gravada pelo worker (textos em
+ * backend/src/shared/config/constants.config.ts). A ordem importa: a mensagem de
  * chave de API inválida também fala em "limite", mas não é limite de uso.
  */
 export const describeFailure = (
@@ -62,6 +62,13 @@ export const describeFailure = (
       title: "Não deu para ler este PDF",
       details:
         "O arquivo pode estar corrompido ou protegido. Exporte de novo pelo editor em que você escreveu o currículo e envie outra vez.",
+    };
+  }
+
+  if (/interrompida/i.test(message)) {
+    return {
+      title: "A leitura foi interrompida",
+      details: "Ela não vai continuar sozinha. Envie o currículo de novo.",
     };
   }
 

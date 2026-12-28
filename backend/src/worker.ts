@@ -1,11 +1,11 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { AnalysisProcessor } from './analysis/analysis.processor';
 
 async function bootstrap() {
+  // A API pode estar com PROCESS_QUEUE=false no mesmo .env.
+  process.env.PROCESS_QUEUE = 'true';
   const app = await NestFactory.createApplicationContext(AppModule);
-
-  app.get(AnalysisProcessor);
+  app.enableShutdownHooks();
 
   console.log('🔄 Worker iniciado e aguardando jobs...');
 }
