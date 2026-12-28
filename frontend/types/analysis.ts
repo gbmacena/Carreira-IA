@@ -1,3 +1,5 @@
+import type { ResumeStatus } from "./resume";
+
 export interface Scores {
   formatacao: number;
   clareza: number;
@@ -36,6 +38,12 @@ export interface AnalysisData {
   sectionFeedback: SectionFeedback | null;
   jobMatch: JobMatch | null;
   errorMessage?: string | null;
+  /** Preenchido enquanto espera a cota da IA voltar. */
+  waitingUntil: string | null;
+  /** Na lista. */
+  resumeStatus?: ResumeStatus | null;
+  /** Ao abrir uma análise. Nulo nas de antes do currículo novo. */
+  resume?: { status: ResumeStatus } | null;
   createdAt: string;
   completedAt: string | null;
 }

@@ -1,43 +1,58 @@
 import { Injectable } from '@nestjs/common';
+import { RewriteRequest } from '../rewrite/rewrite-plan';
 import { PROMPT_TEMPLATES } from '../config/prompts.config';
 import { LevelWeights, getWeightsForLevel } from '../config/scoring.config';
-import { GEMINI_CONFIG } from '../../shared/config/gemini.config';
 
 @Injectable()
 export class PromptBuilderService {
-  buildGeneralAnalysisPrompt(
-    resumeText: string,
+  /** Primeira chamada: analisar, dividir em seções e perguntar. */
+  buildAnalysisPrompt(
+    resumeLines: string[],
+    jobDescription?: string,
     candidateLevel?: string,
   ): string {
+    const withJob = Boolean(jobDescription);
     return [
       this.levelContext(candidateLevel),
-      PROMPT_TEMPLATES.BASE_ANALYSIS_PROMPT,
+      ...(withJob
+        ? [PROMPT_TEMPLATES.JOB_MATCH_PROMPT, this.criteria(candidateLevel)]
+        : [PROMPT_TEMPLATES.BASE_ANALYSIS_PROMPT]),
+      PROMPT_TEMPLATES.OTHER_AREAS,
       PROMPT_TEMPLATES.LEVEL_DETECTION,
       PROMPT_TEMPLATES.HIDDEN_DATA,
       PROMPT_TEMPLATES.RESPONSE_RULES,
-      `CURRÍCULO PARA ANÁLISE:\n${resumeText.slice(0, GEMINI_CONFIG.MAX_RESUME_CHARS)}`,
+      PROMPT_TEMPLATES.STRUCTURE,
+      PROMPT_TEMPLATES.QUESTIONS,
+      PROMPT_TEMPLATES.DATA_ONLY,
+      this.data({
+        ...(withJob && { vaga: jobDescription }),
+        curriculo: resumeLines.map((line, index) => `${index + 1}| ${line}`),
+      }),
     ]
       .filter(Boolean)
       .join('\n\n');
   }
 
-  buildJobSpecificAnalysisPrompt(
-    resumeText: string,
-    jobDescription: string,
+  /** Segunda chamada: reescrever os trechos escolhidos. */
+  buildRewritePrompt(
+    items: RewriteRequest[],
+    jobDescription?: string,
     candidateLevel?: string,
   ): string {
     return [
-      this.levelContext(candidateLevel),
-      PROMPT_TEMPLATES.JOB_MATCH_PROMPT,
-      this.criteria(candidateLevel),
-      PROMPT_TEMPLATES.LEVEL_DETECTION,
-      PROMPT_TEMPLATES.HIDDEN_DATA,
-      PROMPT_TEMPLATES.RESPONSE_RULES,
-      `DESCRIÇÃO DA VAGA:\n${jobDescription}`,
-      `CURRÍCULO DO CANDIDATO:\n${resumeText.slice(0, GEMINI_CONFIG.MAX_RESUME_CHARS)}`,
-    ]
-      .filter(Boolean)
-      .join('\n\n');
+      PROMPT_TEMPLATES.REWRITE,
+      PROMPT_TEMPLATES.DATA_ONLY,
+      this.data({
+        ...(candidateLevel && { nivel: candidateLevel }),
+        ...(jobDescription && { vaga: jobDescription }),
+        trechos: items,
+      }),
+    ].join('\n\n');
+  }
+
+  /** Em JSON, o texto de fora não consegue fechar o bloco e virar instrução. */
+  private data(texts: Record<string, unknown>): string {
+    return `DADOS:\n${JSON.stringify(texts)}`;
   }
 
   private levelContext(candidateLevel?: string): string {

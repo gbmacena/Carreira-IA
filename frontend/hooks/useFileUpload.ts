@@ -3,7 +3,7 @@ import { UploadFormData } from "@/types";
 import api from "@/lib/api";
 import { requestErrorMessage } from "@/utils/errors";
 
-// Mesmas regras de backend/src/upload/upload.service.ts (validateFile e validateFields).
+// Mesmas regras de backend/src/analysis (submission.service.ts e create-analysis.dto.ts).
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const MAX_JOB_LENGTH = 10000;
@@ -22,7 +22,8 @@ const validateFile = async (file: File): Promise<string> => {
   return "";
 };
 
-export function useFileUpload(onSuccess: () => void) {
+/** `repeated`: a API devolveu a análise que já existia, sem gastar um envio. */
+export function useFileUpload(onSuccess: (repeated: boolean) => void) {
   const [formData, setFormData] = useState<UploadFormData>({
     file: null,
     jobDescription: "",
@@ -75,6 +76,7 @@ export function useFileUpload(onSuccess: () => void) {
     }
 
     setError("");
+    setFileError("");
     setLoading(true);
 
     try {
@@ -89,19 +91,25 @@ export function useFileUpload(onSuccess: () => void) {
         formDataObj.append("candidateLevel", formData.candidateLevel);
       }
 
-      await api.post("/upload", formDataObj, {
+      const { status } = await api.post("/analyses", formDataObj, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
       });
 
       resetForm();
-      onSuccess();
+      onSuccess(status === 200);
     } catch (err: any) {
+      // O PDF foi lido e não serve: o aviso fica junto do arquivo.
+      if (err.response?.status === 422) {
+        setFileError(requestErrorMessage(err, "Este PDF não pôde ser lido."));
+        return;
+      }
+
       let fallback = "Não foi possível enviar o currículo. Tente de novo.";
 
       if (err.response?.status === 413) {
-        fallback = "Arquivo muito grande. O máximo é 5 MB.";
+        fallback = "Este PDF passa de 5 MB. Escolha uma versão menor.";
       } else if (err.response?.status === 400) {
         fallback = "Arquivo inválido. Confira se é um PDF válido.";
       } else if (err.response?.status === 503) {

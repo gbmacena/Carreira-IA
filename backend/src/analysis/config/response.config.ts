@@ -1,4 +1,6 @@
 import { AnalysisResult } from '../../shared/types/analysis.types';
+import { MAX_QUESTIONS } from '../../resume/structure/questions';
+import { SECTION_TYPES } from '../../resume/resume-content';
 import { VALID_CANDIDATE_LEVELS } from '../../shared/config/candidates.config';
 
 const SCORE_KEYS = [
@@ -28,8 +30,60 @@ const object = (properties: Record<string, unknown>) => ({
 const sameType = (keys: string[], type: unknown) =>
   object(Object.fromEntries(keys.map((key) => [key, type])));
 
-/** Formato pedido ao Gemini. */
+const line = { type: 'integer', minimum: 1 };
+const lines = { type: 'array', items: line };
+
+/** A IA devolve números de linha: o texto do currículo não passa por ela. */
+const structure = object({
+  nameLine: line,
+  titleLine: { type: ['integer', 'null'] },
+  sections: {
+    type: 'array',
+    items: object({
+      type: { type: 'string', enum: [...SECTION_TYPES] },
+      titleLine: { type: ['integer', 'null'] },
+      entries: {
+        type: 'array',
+        items: object({
+          head: lines,
+          org: { type: ['string', 'null'] },
+          role: { type: ['string', 'null'] },
+          period: { type: ['string', 'null'] },
+          items: {
+            type: 'array',
+            items: { ...lines, minItems: 2, maxItems: 2 },
+          },
+        }),
+      },
+    }),
+  },
+  weakLines: lines,
+});
+
+const questions = {
+  type: 'array',
+  maxItems: MAX_QUESTIONS,
+  items: object({
+    line,
+    kind: { type: 'string', enum: ['QUANTITY', 'RESULT', 'ROLE', 'DEADLINE'] },
+    text,
+  }),
+};
+
+/** Formato pedido ao Gemini na primeira chamada. */
 export function buildResponseSchema(withJob: boolean) {
+  return object({ analysis: analysisSchema(withJob), structure, questions });
+}
+
+/** Formato da segunda chamada. */
+export const REWRITE_SCHEMA = object({
+  items: {
+    type: 'array',
+    items: object({ id: text, text, strong: { ...list, maxItems: 2 } }),
+  },
+});
+
+function analysisSchema(withJob: boolean) {
   return object({
     scores: sameType(SCORE_KEYS, number),
     atsScore: number,

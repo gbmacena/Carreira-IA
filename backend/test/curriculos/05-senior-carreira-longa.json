@@ -1,0 +1,530 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  6
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 7,
+          "entries": [
+            {
+              "head": [
+                8,
+                9
+              ],
+              "org": "Banco Vereda",
+              "role": "Arquiteta de Software",
+              "period": "2022 – atual",
+              "items": [
+                [
+                  10,
+                  11
+                ],
+                [
+                  12,
+                  13
+                ],
+                [
+                  14,
+                  15
+                ],
+                [
+                  16,
+                  17
+                ],
+                [
+                  18,
+                  18
+                ]
+              ]
+            },
+            {
+              "head": [
+                19,
+                20
+              ],
+              "org": "Rede Aurora de Hospitais",
+              "role": "Líder Técnica",
+              "period": "2019 – 2022",
+              "items": [
+                [
+                  21,
+                  22
+                ],
+                [
+                  23,
+                  23
+                ],
+                [
+                  24,
+                  25
+                ],
+                [
+                  26,
+                  26
+                ],
+                [
+                  27,
+                  27
+                ]
+              ]
+            },
+            {
+              "head": [
+                28,
+                29
+              ],
+              "org": "Magazine Tucano",
+              "role": "Desenvolvedora Sênior",
+              "period": "2016 – 2019",
+              "items": [
+                [
+                  30,
+                  31
+                ],
+                [
+                  32,
+                  33
+                ],
+                [
+                  34,
+                  34
+                ],
+                [
+                  35,
+                  35
+                ],
+                [
+                  36,
+                  36
+                ]
+              ]
+            },
+            {
+              "head": [
+                37,
+                38
+              ],
+              "org": "Seguradora Farol",
+              "role": "Analista de Sistemas Pleno",
+              "period": "2013 – 2016",
+              "items": [
+                [
+                  39,
+                  39
+                ],
+                [
+                  40,
+                  40
+                ],
+                [
+                  41,
+                  41
+                ],
+                [
+                  42,
+                  42
+                ],
+                [
+                  43,
+                  43
+                ]
+              ]
+            },
+            {
+              "head": [
+                44,
+                45
+              ],
+              "org": "Telecom Ribeira",
+              "role": "Analista de Sistemas Júnior",
+              "period": "2011 – 2013",
+              "items": [
+                [
+                  46,
+                  46
+                ],
+                [
+                  47,
+                  47
+                ],
+                [
+                  48,
+                  48
+                ],
+                [
+                  49,
+                  49
+                ],
+                [
+                  50,
+                  50
+                ]
+              ]
+            },
+            {
+              "head": [
+                51,
+                52
+              ],
+              "org": "Consultoria Três Rios",
+              "role": "Programadora",
+              "period": "2009 – 2011",
+              "items": [
+                [
+                  53,
+                  53
+                ],
+                [
+                  54,
+                  54
+                ],
+                [
+                  55,
+                  55
+                ],
+                [
+                  56,
+                  56
+                ],
+                [
+                  57,
+                  57
+                ]
+              ]
+            },
+            {
+              "head": [
+                58,
+                59
+              ],
+              "org": "Universidade do Planalto",
+              "role": "Estagiária",
+              "period": "2007 – 2009",
+              "items": [
+                [
+                  60,
+                  60
+                ],
+                [
+                  61,
+                  61
+                ],
+                [
+                  62,
+                  62
+                ],
+                [
+                  63,
+                  63
+                ],
+                [
+                  64,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 65,
+          "entries": [
+            {
+              "head": [
+                66,
+                67
+              ],
+              "org": "Universidade do Planalto",
+              "role": "Mestrado em Engenharia de Software",
+              "period": "2014 – 2016",
+              "items": []
+            },
+            {
+              "head": [
+                68,
+                69
+              ],
+              "org": "Universidade do Planalto",
+              "role": "Bacharelado em Ciência da Computação",
+              "period": "2005 – 2009",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 70,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  71,
+                  71
+                ],
+                [
+                  72,
+                  72
+                ],
+                [
+                  73,
+                  73
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "LANGUAGES",
+          "titleLine": 74,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  75,
+                  75
+                ],
+                [
+                  76,
+                  76
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        5,
+        10,
+        12,
+        14,
+        16,
+        18,
+        21,
+        23,
+        24,
+        26,
+        27,
+        30,
+        32,
+        34,
+        35,
+        36,
+        39,
+        40,
+        41,
+        42,
+        43,
+        46,
+        47,
+        48,
+        49,
+        50,
+        53,
+        54,
+        55,
+        56,
+        57,
+        60,
+        61,
+        62,
+        63,
+        64
+      ]
+    },
+    "questions": [
+      {
+        "line": 10,
+        "kind": "DEADLINE",
+        "text": "Em quanto tempo o sistema de crédito foi trocado?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Arquiteta de software com 18 anos de experiência em bancos, varejo e saúde. Desenho sistemas distribuídos e formo equipes que cuidam deles depois.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Coordeno há 3 anos a troca do sistema de crédito, de um único programa em COBOL para 9 serviços em Java.",
+        "strong": [
+          "9 serviços em Java"
+        ]
+      },
+      {
+        "id": "t3",
+        "text": "Defini com 6 equipes o padrão de eventos em Kafka usado pelo cadastro e pela cobrança.",
+        "strong": []
+      },
+      {
+        "id": "t4",
+        "text": "Escrevo as decisões de arquitetura em documentos curtos, que qualquer pessoa da área pode comentar.",
+        "strong": []
+      },
+      {
+        "id": "t5",
+        "text": "Conduzo entrevistas técnicas e acompanho 4 pessoas em transição para arquitetura.",
+        "strong": []
+      },
+      {
+        "id": "t6",
+        "text": "Revi os contratos de nuvem na AWS com o time financeiro.",
+        "strong": []
+      },
+      {
+        "id": "t7",
+        "text": "Liderei 8 pessoas na construção do prontuário eletrônico, hoje em 11 hospitais.",
+        "strong": []
+      },
+      {
+        "id": "t8",
+        "text": "Integrei o prontuário aos exames de laboratório com o padrão HL7.",
+        "strong": []
+      },
+      {
+        "id": "t9",
+        "text": "Troquei a implantação manual por entregas semanais com GitLab CI.",
+        "strong": []
+      },
+      {
+        "id": "t10",
+        "text": "Montei com a enfermagem o roteiro de testes de cada versão.",
+        "strong": []
+      },
+      {
+        "id": "t11",
+        "text": "Cuidei da adequação do sistema à LGPD com o setor jurídico.",
+        "strong": []
+      },
+      {
+        "id": "t12",
+        "text": "Desenvolvi o serviço de estoque das 140 lojas em Java e PostgreSQL.",
+        "strong": []
+      },
+      {
+        "id": "t13",
+        "text": "Separei o carrinho de compras do sistema antigo antes da Black Friday de 2017.",
+        "strong": []
+      },
+      {
+        "id": "t14",
+        "text": "Criei os painéis de erro no Kibana usados pelo plantão.",
+        "strong": []
+      },
+      {
+        "id": "t15",
+        "text": "Treinei 12 pessoas em testes automatizados.",
+        "strong": []
+      },
+      {
+        "id": "t16",
+        "text": "Mantive a integração com 5 transportadoras.",
+        "strong": []
+      },
+      {
+        "id": "t17",
+        "text": "Desenvolvi o cálculo de apólices de automóvel em Java.",
+        "strong": []
+      },
+      {
+        "id": "t18",
+        "text": "Automatizei o envio de propostas para 3 parceiros.",
+        "strong": []
+      },
+      {
+        "id": "t19",
+        "text": "Documentei as regras de sinistro que só existiam no código.",
+        "strong": []
+      },
+      {
+        "id": "t20",
+        "text": "Atendi auditorias internas sobre o histórico de alterações.",
+        "strong": []
+      },
+      {
+        "id": "t21",
+        "text": "Corrigi falhas de concorrência no fechamento da noite.",
+        "strong": []
+      },
+      {
+        "id": "t22",
+        "text": "Mantive o portal de segunda via de contas em JSP.",
+        "strong": []
+      },
+      {
+        "id": "t23",
+        "text": "Criei relatórios de reclamações em SQL para o atendimento.",
+        "strong": []
+      },
+      {
+        "id": "t24",
+        "text": "Participei da migração do cadastro para Oracle.",
+        "strong": []
+      },
+      {
+        "id": "t25",
+        "text": "Atendi chamados de 40 lojas da operadora.",
+        "strong": []
+      }
+    ]
+  }
+}

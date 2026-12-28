@@ -19,6 +19,7 @@ describe("ProtectedRoute", () => {
       user: null,
       loading: true,
       login: jest.fn(),
+      register: jest.fn(),
       logout: jest.fn(),
     });
     mockUseRouter.mockReturnValue({ push: jest.fn() } as any);
@@ -38,6 +39,7 @@ describe("ProtectedRoute", () => {
       user: null,
       loading: false,
       login: jest.fn(),
+      register: jest.fn(),
       logout: jest.fn(),
     });
     mockUseRouter.mockReturnValue({ push: mockPush } as any);
@@ -53,9 +55,10 @@ describe("ProtectedRoute", () => {
 
   it("renders children when authenticated", () => {
     mockUseAuth.mockReturnValue({
-      user: { id: "1", email: "test@example.com" },
+      user: { id: "1", name: "Ana", email: "test@example.com" },
       loading: false,
       login: jest.fn(),
+      register: jest.fn(),
       logout: jest.fn(),
     });
     mockUseRouter.mockReturnValue({ push: jest.fn() } as any);

@@ -1,0 +1,331 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      },
+      "jobMatch": {
+        "adherencePercentage": 60,
+        "mainGaps": [
+          "Parte do que o anúncio pede não aparece no currículo."
+        ],
+        "missingKeywords": [
+          "Kafka",
+          "liderança técnica",
+          "Terraform"
+        ],
+        "suggestions": [
+          "Conte onde você usou o que a vaga pede."
+        ]
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  8
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 9,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  10,
+                  10
+                ],
+                [
+                  11,
+                  11
+                ],
+                [
+                  12,
+                  12
+                ],
+                [
+                  13,
+                  13
+                ],
+                [
+                  14,
+                  14
+                ],
+                [
+                  15,
+                  15
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 16,
+          "entries": [
+            {
+              "head": [
+                17,
+                18
+              ],
+              "org": "Rota Clara Sistemas",
+              "role": "Desenvolvedora Full Stack",
+              "period": "mar. 2023 – atual",
+              "items": [
+                [
+                  19,
+                  20
+                ],
+                [
+                  21,
+                  22
+                ],
+                [
+                  23,
+                  23
+                ],
+                [
+                  24,
+                  25
+                ],
+                [
+                  26,
+                  26
+                ]
+              ]
+            },
+            {
+              "head": [
+                27,
+                28
+              ],
+              "org": "Contábil Aroeira",
+              "role": "Desenvolvedora Back-end",
+              "period": "jan. 2021 – fev. 2023",
+              "items": [
+                [
+                  29,
+                  30
+                ],
+                [
+                  31,
+                  32
+                ],
+                [
+                  33,
+                  33
+                ],
+                [
+                  34,
+                  34
+                ]
+              ]
+            },
+            {
+              "head": [
+                35,
+                36
+              ],
+              "org": "Estúdio Maré Baixa",
+              "role": "Estagiária de Desenvolvimento",
+              "period": "fev. 2020 – dez. 2020",
+              "items": [
+                [
+                  37,
+                  38
+                ],
+                [
+                  39,
+                  40
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "PROJECTS",
+          "titleLine": 41,
+          "entries": [
+            {
+              "head": [
+                42,
+                43
+              ],
+              "org": "Horta Vizinha",
+              "role": "Troca de mudas e colheitas entre vizinhos",
+              "period": "2025",
+              "items": [
+                [
+                  44,
+                  45
+                ],
+                [
+                  46,
+                  46
+                ]
+              ]
+            },
+            {
+              "head": [
+                47,
+                48
+              ],
+              "org": "Caderno de Ensaio",
+              "role": "Organizador de repertório para bandas",
+              "period": "2024",
+              "items": [
+                [
+                  49,
+                  50
+                ],
+                [
+                  51,
+                  51
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 52,
+          "entries": [
+            {
+              "head": [
+                53
+              ],
+              "org": "Faculdade Serra do Mar",
+              "role": "Análise e Desenvolvimento de Sistemas",
+              "period": "2019 – 2021",
+              "items": []
+            },
+            {
+              "head": [
+                54
+              ],
+              "org": "Escola Trilho",
+              "role": "Curso de Arquitetura de Software",
+              "period": "2024",
+              "items": []
+            },
+            {
+              "head": [
+                55
+              ],
+              "org": "Escola Trilho",
+              "role": "Curso de Testes Automatizados",
+              "period": "2022",
+              "items": [
+                [
+                  56,
+                  56
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        19,
+        21,
+        23,
+        26,
+        33
+      ]
+    },
+    "questions": [
+      {
+        "line": 26,
+        "kind": "ROLE",
+        "text": "Como você divide o trabalho com os 2 desenvolvedores?"
+      },
+      {
+        "line": 33,
+        "kind": "QUANTITY",
+        "text": "Quantos escritórios usam as permissões separadas?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Desenvolvedora Full Stack com 6 anos de experiência em sistemas de logística e gestão, do banco de dados à tela. Trabalho principalmente com TypeScript, NestJS, React e PostgreSQL. No emprego atual, cuido do módulo de entregas, usado por 38 transportadoras, e reviso o código de 2 pessoas da equipe.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Reduzi a consulta de entregas do painel de 4,2 segundos para 600 ms com índices no PostgreSQL e paginação por cursor.",
+        "strong": []
+      },
+      {
+        "id": "t3",
+        "text": "Levei a importação de planilhas para uma fila com BullMQ, Redis e Kafka. Arquivos de até 50 mil linhas deixaram de travar a tela do operador.",
+        "strong": []
+      },
+      {
+        "id": "t4",
+        "text": "Criei com WebSockets o rastreio de entregas em tempo real, usado hoje por 38 transportadoras.",
+        "strong": [
+          "38 transportadoras"
+        ]
+      },
+      {
+        "id": "t5",
+        "text": "Lidero 2 desenvolvedores em início de carreira e reviso o código deles.",
+        "strong": []
+      },
+      {
+        "id": "t6",
+        "text": "Separei as permissões de 25 escritórios, para cada contador ver apenas os próprios clientes.",
+        "strong": [
+          "25 escritórios"
+        ]
+      }
+    ]
+  }
+}

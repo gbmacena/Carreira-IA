@@ -1,117 +1,111 @@
-version: "3.8"
+x-app: &app
+  build:
+    context: ./backend
+    target: app
+  image: carreira-ia-backend
+  init: true
+  restart: unless-stopped
+
+x-env: &env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-carreira_ia}
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?defina JWT_REFRESH_SECRET no arquivo .env}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:?defina GEMINI_API_KEY no arquivo .env}
+  AI_LIMITS: ${AI_LIMITS:-}
+  # Com "production" o cookie da sessão só anda por HTTPS.
+  NODE_ENV: ${NODE_ENV:-development}
 
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: carreira-ia-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-carreira_ia}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: carreira-ia-redis
+    # A fila não pode perder trabalho: grava em disco e nunca descarta chave.
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    image: carreira-ia-migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-carreira_ia}
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   backend:
-    image: carreira-ia-backend
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: carreira-ia-backend
+    <<: *app
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-carreira_ia}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?defina JWT_REFRESH_SECRET no arquivo .env}
-      NODE_ENV: ${NODE_ENV:-development}
+      <<: *env
       PORT: 3001
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      # A fila fica com o serviço worker.
+      PROCESS_QUEUE: "false"
+      CORS_ORIGINS: http://localhost:3000
     ports:
       - "3001:3001"
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
-      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
-    command: sh -c "npx prisma migrate deploy && npm run start:dev"
 
   worker:
-    image: carreira-ia-worker
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: carreira-ia-worker
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-carreira_ia}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?defina JWT_REFRESH_SECRET no arquivo .env}
-      NODE_ENV: ${NODE_ENV:-development}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-}
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
-      - uploads:/app/uploads
+    <<: *app
+    command: ["node", "dist/src/worker.js"]
+    environment: *env
+    # Pior caso de uma tentativa: 10 s por vaga + 60 s do 3.6 + 60 s por vaga + 30 s do Lite.
+    stop_grace_period: 170s
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
-    command: npm run start:worker
 
   frontend:
-    image: carreira-ia-frontend
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: carreira-ia-frontend
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:3001
-      NODE_ENV: ${NODE_ENV:-development}
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        API_INTERNAL_URL: http://backend:3001
+    image: carreira-ia-frontend
+    init: true
+    restart: unless-stopped
     ports:
       - "3000:3000"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
     depends_on:
-      - backend
-    command: npm run dev
+      backend:
+        condition: service_healthy
 
 volumes:
   postgres_data:
   redis_data:
-  uploads:
-
-networks:
-  default:
-    name: carreira-ia-network

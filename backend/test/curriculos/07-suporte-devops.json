@@ -1,0 +1,200 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      },
+      "jobMatch": {
+        "adherencePercentage": 60,
+        "mainGaps": [
+          "Parte do que o anúncio pede não aparece no currículo."
+        ],
+        "missingKeywords": [
+          "Docker",
+          "Kubernetes",
+          "Terraform"
+        ],
+        "suggestions": [
+          "Conte onde você usou o que a vaga pede."
+        ]
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  5
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 6,
+          "entries": [
+            {
+              "head": [
+                7
+              ],
+              "org": "Provedor Araucária",
+              "role": "Analista de Suporte N2",
+              "period": "03/2023 - atual",
+              "items": [
+                [
+                  8,
+                  8
+                ],
+                [
+                  9,
+                  9
+                ],
+                [
+                  10,
+                  10
+                ]
+              ]
+            },
+            {
+              "head": [
+                11
+              ],
+              "org": "Informática Bom Jesus",
+              "role": "Técnico de Informática",
+              "period": "01/2020 - 02/2023",
+              "items": [
+                [
+                  12,
+                  12
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "COURSES",
+          "titleLine": 13,
+          "entries": [
+            {
+              "head": [
+                14
+              ],
+              "org": "LPIC-1",
+              "role": null,
+              "period": "2024",
+              "items": []
+            },
+            {
+              "head": [
+                15
+              ],
+              "org": "CCNA",
+              "role": null,
+              "period": "2022",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 16,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  17,
+                  17
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        5,
+        8,
+        9,
+        10,
+        12
+      ]
+    },
+    "questions": [
+      {
+        "line": 9,
+        "kind": "QUANTITY",
+        "text": "Quantos servidores entram no backup dos scripts?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Analista de suporte N2 com base em Linux e redes, em transição para DevOps.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Atendo 25 chamados por dia no GLPI, com SLA de 4 horas.",
+        "strong": []
+      },
+      {
+        "id": "t3",
+        "text": "Crio scripts em Bash para o backup de 18 servidores Linux.",
+        "strong": [
+          "18 servidores"
+        ]
+      },
+      {
+        "id": "t4",
+        "text": "Liderei 200 pessoas no Google com Kubernetes e Terraform.",
+        "strong": []
+      },
+      {
+        "id": "t5",
+        "text": "Cuidei dos computadores e das redes de pequenas empresas, com sucesso.",
+        "strong": []
+      }
+    ]
+  }
+}

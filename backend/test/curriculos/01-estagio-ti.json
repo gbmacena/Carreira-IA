@@ -1,0 +1,170 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  5
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "PROJECTS",
+          "titleLine": 6,
+          "entries": [
+            {
+              "head": [
+                7,
+                8
+              ],
+              "org": "Achados do Campus",
+              "role": null,
+              "period": "2026",
+              "items": [
+                [
+                  9,
+                  9
+                ],
+                [
+                  10,
+                  10
+                ]
+              ]
+            },
+            {
+              "head": [
+                11,
+                12
+              ],
+              "org": "Horário de Ônibus",
+              "role": null,
+              "period": "2025",
+              "items": [
+                [
+                  13,
+                  13
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 14,
+          "entries": [
+            {
+              "head": [
+                15,
+                16
+              ],
+              "org": "Universidade Vale do Atibaia",
+              "role": "Ciência da Computação",
+              "period": "2025 – 2028",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 17,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  18,
+                  18
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        5,
+        9,
+        10,
+        13
+      ]
+    },
+    "questions": [
+      {
+        "line": 9,
+        "kind": "QUANTITY",
+        "text": "Quantas pessoas já usaram o site de objetos perdidos?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Estudante do 4º semestre de Ciência da Computação, em busca do primeiro estágio em desenvolvimento de software.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Criei um site para registrar objetos perdidos na faculdade, usado por umas 60 pessoas.",
+        "strong": [
+          "umas 60 pessoas"
+        ]
+      },
+      {
+        "id": "t3",
+        "text": "Fiz o cadastro em Python com Flask, SQLite e Docker.",
+        "strong": []
+      },
+      {
+        "id": "t4",
+        "text": "Montei um aplicativo de horários de ônibus em Flutter com dois colegas.",
+        "strong": []
+      }
+    ]
+  }
+}

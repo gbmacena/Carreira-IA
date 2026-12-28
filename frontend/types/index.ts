@@ -5,6 +5,7 @@ export interface User {
 }
 
 export * from "./analysis";
+export * from "./resume";
 
 export type AnalysisStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 
@@ -14,6 +15,12 @@ export interface UploadFormData {
   file: File | null;
   jobDescription: string;
   candidateLevel: string;
+}
+
+export interface Usage {
+  resumesLeft: number;
+  resumesPerDay: number;
+  resetsAt: string;
 }
 
 export interface AuthContextData {

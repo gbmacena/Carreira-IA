@@ -1,0 +1,202 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      },
+      "jobMatch": {
+        "adherencePercentage": 60,
+        "mainGaps": [
+          "Parte do que o anúncio pede não aparece no currículo."
+        ],
+        "missingKeywords": [
+          "Salesforce"
+        ],
+        "suggestions": [
+          "Conte onde você usou o que a vaga pede."
+        ]
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  5
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 6,
+          "entries": [
+            {
+              "head": [
+                7,
+                8
+              ],
+              "org": "Móveis Pequi",
+              "role": "Vendedor",
+              "period": "2021 – atual",
+              "items": [
+                [
+                  9,
+                  9
+                ],
+                [
+                  10,
+                  10
+                ],
+                [
+                  11,
+                  11
+                ]
+              ]
+            },
+            {
+              "head": [
+                12,
+                13
+              ],
+              "org": "Casa Buriti",
+              "role": "Auxiliar de loja",
+              "period": "2018 – 2021",
+              "items": [
+                [
+                  14,
+                  14
+                ],
+                [
+                  15,
+                  15
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 16,
+          "entries": [
+            {
+              "head": [
+                17,
+                18
+              ],
+              "org": "Colégio Estadual do Bosque",
+              "role": "Ensino médio",
+              "period": "2016",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 19,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  20,
+                  20
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        5,
+        9,
+        10,
+        11,
+        14,
+        15
+      ]
+    },
+    "questions": [
+      {
+        "line": 11,
+        "kind": "ROLE",
+        "text": "Qual é a sua parte no cadastro de clientes?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Vendedor com 7 anos em lojas físicas de móveis.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Vendo em média R$ 80.000 por mês.",
+        "strong": [
+          "R$ 80.000 por mês"
+        ]
+      },
+      {
+        "id": "t3",
+        "text": "Superei a meta anual em 2024 e 2025.",
+        "strong": []
+      },
+      {
+        "id": "t4",
+        "text": "Cadastro clientes no Salesforce para o pós-venda.",
+        "strong": []
+      },
+      {
+        "id": "t5",
+        "text": "Atendi clientes e montei a vitrine.",
+        "strong": []
+      },
+      {
+        "id": "t6",
+        "text": "Controlei o caixa no fim do dia, reduzindo as diferenças.",
+        "strong": []
+      }
+    ]
+  }
+}

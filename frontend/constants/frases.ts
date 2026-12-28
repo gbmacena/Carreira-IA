@@ -6,6 +6,8 @@ export interface FraseCorrigida {
   /** Uma linha da caneta por item. */
   nota: string[];
   legenda?: string;
+  /** O que a IA perguntou e a pessoa respondeu antes da frase nova. */
+  conversa?: { pergunta: string; resposta: string };
 }
 
 export const FRASES: Record<
@@ -18,7 +20,10 @@ export const FRASES: Record<
       "Montei o relatório que a equipe",
       "de vendas abre toda segunda.",
     ],
-    legenda: "Exemplo de frase de currículo reescrita.",
+    conversa: {
+      pergunta: "Quem usa esses relatórios?",
+      resposta: "Eu monto, e a equipe de vendas abre toda segunda.",
+    },
   },
   entrar: {
     riscada: "Começar do zero.",

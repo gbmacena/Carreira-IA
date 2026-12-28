@@ -21,13 +21,18 @@ model User {
 }
 
 model RefreshToken {
-  id        String   @id @default(uuid())
-  token     String   @unique
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String    @id @default(uuid())
+  token      String    @unique
+  userId     String
+  /// Um por login. Os tokens trocados continuam na mesma sessão.
+  sessionId  String
+  replacedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([sessionId])
+  @@index([expiresAt])
   @@map("refresh_tokens")
 }
 
@@ -35,7 +40,8 @@ model Analysis {
   id              String         @id @default(uuid())
   userId          String
   fileName        String
-  filePath        String
+  // Só em análise antiga, para a exclusão apagar o PDF. Hoje ele não é gravado.
+  filePath        String?
   status          AnalysisStatus @default(PENDING)
   jobId           String?
   generalSummary  String?
@@ -55,8 +61,23 @@ model Analysis {
   candidateLevel  String?
   atsScore        Float?
   errorMessage    String?
+  // Linhas do currículo sem nome e contatos. Apagadas quando a leitura termina.
+  sourceLines     Json?
+  // Nome, contatos e links. Apagado junto com as linhas.
+  contact         Json?
+  // Mesmo currículo, vaga e nível. Fica nulo se a análise falhar.
+  contentHash     String?
+  // Preenchido enquanto espera a cota da IA. O status continua PENDING.
+  waitingUntil    DateTime?
+  promptVersion   String?
+  // Vezes em que a rotina de resgate recolocou a análise na fila.
+  requeueCount    Int            @default(0)
   user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume          Resume?
+  aiCalls         AiCall[]
 
+  @@unique([userId, contentHash])
+  @@index([userId, createdAt])
   @@map("analyses")
 }
 
@@ -65,4 +86,110 @@ enum AnalysisStatus {
   PROCESSING
   COMPLETED
   FAILED
+}
+
+model Resume {
+  id           String           @id @default(uuid())
+  analysisId   String           @unique
+  status       ResumeStatus     @default(QUESTIONS)
+  contact      Json
+  // Seções e blocos em ordem, com o texto que não muda e o id dos trechos.
+  structure    Json
+  template     ResumeTemplate   @default(CLASSIC)
+  waitingUntil DateTime?
+  answeredAt   DateTime?
+  readyAt      DateTime?
+  errorMessage String?
+  requeueCount Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  analysis     Analysis         @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  items        ResumeItem[]
+  questions    ResumeQuestion[]
+
+  @@map("resumes")
+}
+
+// Cada trecho é uma linha para duas abas não apagarem a decisão uma da outra.
+model ResumeItem {
+  id            String          @id @default(uuid())
+  resumeId      String
+  position      Int
+  originalText  String
+  // Cabeçalho e vizinhos do mesmo bloco: de onde a frase nova pode tirar fatos.
+  answerScope   String
+  suggestedText String?
+  strong        Json?
+  blockReason   String?
+  decision      ItemDecision    @default(PENDING)
+  editedText    String?
+  resume        Resume          @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  question      ResumeQuestion?
+
+  @@unique([resumeId, position])
+  @@map("resume_items")
+}
+
+model ResumeQuestion {
+  id       String       @id @default(uuid())
+  resumeId String
+  itemId   String       @unique
+  position Int
+  kind     QuestionKind
+  text     String
+  answer   String?
+  resume   Resume       @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  item     ResumeItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, position])
+  @@map("resume_questions")
+}
+
+// Números de cada chamada à IA. Nunca guarda texto.
+model AiCall {
+  id            String    @id @default(uuid())
+  analysisId    String?
+  step          String
+  model         String
+  promptVersion String
+  outcome       String
+  inputTokens   Int?
+  outputTokens  Int?
+  thoughtTokens Int?
+  durationMs    Int
+  createdAt     DateTime  @default(now())
+  analysis      Analysis? @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+
+  @@index([analysisId])
+  @@index([createdAt])
+  @@map("ai_calls")
+}
+
+enum ResumeStatus {
+  QUESTIONS
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ResumeTemplate {
+  CLASSIC
+  COMPACT
+  DETAILED
+}
+
+enum ItemDecision {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EDITED
+}
+
+enum QuestionKind {
+  QUANTITY
+  RESULT
+  ROLE
+  TOOL
+  DEADLINE
 }

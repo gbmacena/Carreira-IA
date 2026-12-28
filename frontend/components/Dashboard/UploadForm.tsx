@@ -6,18 +6,34 @@ import { ErroCaneta } from "@/components/papel/Caneta";
 import { CANDIDATE_LEVELS } from "@/constants";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import { cn } from "@/lib/utils";
+import { Usage } from "@/types";
+import { formatTime } from "@/utils/format";
 
 interface UploadFormProps {
   onUploadSuccess: () => void;
+  /** Depois de cada envio, aceito ou não. */
+  onSubmitted: () => void;
+  usage: Usage | null;
 }
+
+const usageText = ({ resumesLeft, resumesPerDay, resetsAt }: Usage) => {
+  if (resumesLeft === 0) {
+    return `Você já usou os ${resumesPerDay} currículos de hoje. Pode enviar de novo a partir das ${formatTime(resetsAt)}.`;
+  }
+  return `Hoje você ainda pode enviar ${resumesLeft} ${resumesLeft === 1 ? "currículo" : "currículos"}.`;
+};
 
 const formatSize = (bytes: number) =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
-  const [sent, setSent] = useState(false);
+export default function UploadForm({
+  onUploadSuccess,
+  onSubmitted,
+  usage,
+}: UploadFormProps) {
+  const [sent, setSent] = useState<false | "new" | "repeated">(false);
   const sentRef = useRef<HTMLParagraphElement>(null);
 
   // O botão apaga ao limpar o formulário; o foco vai para a confirmação.
@@ -33,14 +49,15 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
     handleFileChange,
     updateFormData,
     submitUpload,
-  } = useFileUpload(() => {
-    setSent(true);
+  } = useFileUpload((repeated) => {
+    setSent(repeated ? "repeated" : "new");
     onUploadSuccess();
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await submitUpload();
+    onSubmitted();
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -180,7 +197,14 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
               tabIndex={-1}
               className="mt-3 font-bold leading-snug"
             >
-              Currículo enviado. Acompanhe na lista de análises.
+              {sent === "repeated"
+                ? "Você já enviou este currículo. O resultado está na lista de análises."
+                : "Currículo enviado. Acompanhe na lista de análises."}
+            </p>
+          )}
+          {usage && !error && (
+            <p className="mt-3 text-[0.9375rem] leading-snug text-lapis">
+              {usageText(usage)}
             </p>
           )}
         </div>

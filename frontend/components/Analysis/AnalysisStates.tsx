@@ -7,6 +7,23 @@ import { describeFailure } from "@/utils/errors";
 export const ProcessingState = ({ analysis }: { analysis: AnalysisData }) => {
   const reading = analysis.status === "PROCESSING";
 
+  if (analysis.waitingUntil) {
+    return (
+      <div className="px-margem py-12 lg:py-16">
+        <div role="status">
+          <h2 className="titulo-secao">Muita gente usando agora</h2>
+          <p className="mt-4 max-w-[58ch]">
+            Seu currículo fica pronto mais tarde. Ele já está na fila, e você
+            não precisa enviar de novo. Pode fechar esta página e voltar depois.
+          </p>
+        </div>
+        <Button asChild variant="outline" className="mt-9">
+          <Link href="/dashboard">Voltar às análises</Link>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="px-margem py-12 lg:py-16">
       <div role="status">

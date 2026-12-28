@@ -1,146 +1,96 @@
 import { Injectable } from '@nestjs/common';
-import { PdfParsingService } from './services/pdf-parsing.service';
+import {
+  buildResume,
+  ResumeDraft,
+  StructureSource,
+} from '../resume/structure/resume-structure';
+import { AnalysisResult } from '../shared/types/analysis.types';
+import { AiError } from '../shared/errors/ai-error';
+import { Logger } from '../shared/utils/logger.util';
+import { PROMPT_VERSION } from './config/prompts.config';
+import {
+  buildResponseSchema,
+  findInvalidField,
+} from './config/response.config';
+import { AiRunnerService } from './services/ai-runner.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
-import { GeminiService } from './services/gemini.service';
-import { hidePersonalData } from './utils/hide-personal-data';
-import { Logger } from '../shared/utils/logger.util';
-import { VALIDATION_ERRORS } from '../shared/config/constants.config';
-import {
-  LOGGING_MESSAGES,
-  formatLogMessage,
-} from '../shared/config/logging.messages';
+
+export interface ResumeToAnalyze extends StructureSource {
+  analysisId: string;
+  userId: string;
+  candidateLevel?: string;
+}
+
+export interface ResumeReading {
+  analysis: AnalysisResult;
+  resume: ResumeDraft;
+}
 
 @Injectable()
 export class AIService {
   constructor(
-    private readonly pdfParsingService: PdfParsingService,
-    private readonly promptBuilderService: PromptBuilderService,
-    private readonly scoreCalculationService: ScoreCalculationService,
-    private readonly geminiService: GeminiService,
+    private readonly runner: AiRunnerService,
+    private readonly prompts: PromptBuilderService,
+    private readonly scores: ScoreCalculationService,
   ) {}
 
-  async analyzeResume(
-    filePath: string,
-    candidateLevel?: string,
-    jobDescription?: string,
-  ) {
-    try {
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_STARTING_ANALYSIS, {
-        filePath,
+  /** Primeira chamada: a análise, as seções do currículo e as perguntas. */
+  async analyzeResume({
+    analysisId,
+    userId,
+    candidateLevel,
+    ...source
+  }: ResumeToAnalyze): Promise<ResumeReading> {
+    const job = source.jobDescription?.trim();
+    const withJob = Boolean(job);
+    const { analysis, resume } = await this.runner.run({
+      step: 'analyze',
+      analysisId,
+      userId,
+      promptVersion: PROMPT_VERSION,
+      prompt: this.prompts.buildAnalysisPrompt(
+        source.lines,
+        job,
         candidateLevel,
-      });
+      ),
+      schema: buildResponseSchema(withJob),
+      parse: (text) => this.parse(text, withJob, source),
+    });
 
-      const fullText =
-        await this.pdfParsingService.extractTextFromPdf(filePath);
-      if (!fullText || fullText.length < 100) {
-        throw new Error(VALIDATION_ERRORS.INVALID_RESUME_TEXT);
-      }
-      const resumeText = hidePersonalData(fullText);
-
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_PDF_PARSED);
-
-      let analysisResult;
-      if (jobDescription && jobDescription.trim()) {
-        analysisResult = await this.analyzeResumeWithJob(
-          resumeText,
-          jobDescription,
-          candidateLevel,
-        );
-      } else {
-        analysisResult = await this.analyzeResumeGeneral(
-          resumeText,
-          candidateLevel,
-        );
-      }
-
-      return analysisResult;
-    } catch (error) {
-      Logger.error('AIService', LOGGING_MESSAGES.AI_SERVICE_ERROR, error);
-      throw error;
-    }
+    analysis.overallScore = this.scores.calculateOverallScore(
+      analysis.scores,
+      candidateLevel,
+    );
+    if (withJob) this.validateAndCorrectATSScore(analysis);
+    return { analysis, resume };
   }
 
-  private async analyzeResumeGeneral(
-    resumeText: string,
-    candidateLevel?: string,
-  ) {
+  private parse(
+    text: string,
+    withJob: boolean,
+    source: StructureSource,
+  ): ResumeReading {
+    let answer: any;
     try {
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_GENERAL_ANALYSIS);
-
-      const prompt = this.promptBuilderService.buildGeneralAnalysisPrompt(
-        resumeText,
-        candidateLevel,
-      );
-
-      const parsed = await this.geminiService.analyze(prompt);
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_JSON_PARSED);
-
-      const overallScore = this.scoreCalculationService.calculateOverallScore(
-        parsed.scores,
-        candidateLevel,
-      );
-
-      parsed.overallScore = Math.round(overallScore * 10) / 10;
-
-      Logger.info(
-        'AIService',
-        formatLogMessage(LOGGING_MESSAGES.AI_SERVICE_SCORE_RECALCULATED, {
-          level: candidateLevel || 'PLENO',
-          score: parsed.overallScore,
-        }),
-      );
-
-      return parsed;
-    } catch (error) {
-      Logger.error(
-        'AIService',
-        LOGGING_MESSAGES.AI_SERVICE_ERROR_GENERAL,
-        error,
-      );
-      throw error;
+      answer = JSON.parse(text);
+    } catch {
+      Logger.error('AIService', 'Resposta da IA não é JSON');
+      throw new AiError('invalid');
     }
-  }
 
-  private async analyzeResumeWithJob(
-    resumeText: string,
-    jobDescription: string,
-    candidateLevel?: string,
-  ) {
-    try {
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_JOB_ANALYSIS);
-
-      const prompt = this.promptBuilderService.buildJobSpecificAnalysisPrompt(
-        resumeText,
-        jobDescription,
-        candidateLevel,
-      );
-
-      const parsed = await this.geminiService.analyze(prompt, true);
-      Logger.info('AIService', LOGGING_MESSAGES.AI_SERVICE_JSON_PARSED);
-
-      const overallScore = this.scoreCalculationService.calculateOverallScore(
-        parsed.scores,
-        candidateLevel,
-      );
-
-      parsed.overallScore = Math.round(overallScore * 10) / 10;
-
-      this.validateAndCorrectATSScore(parsed);
-
-      Logger.info(
-        'AIService',
-        formatLogMessage(LOGGING_MESSAGES.AI_SERVICE_SCORE_RECALCULATED, {
-          level: candidateLevel || 'PLENO',
-          score: parsed.overallScore,
-        }),
-      );
-
-      return parsed;
-    } catch (error) {
-      Logger.error('AIService', LOGGING_MESSAGES.AI_SERVICE_ERROR_JOB, error);
-      throw error;
+    const invalidField = findInvalidField(answer?.analysis, withJob);
+    if (invalidField) {
+      Logger.error('AIService', `Campo fora do formato: ${invalidField}`);
+      throw new AiError('invalid');
     }
+
+    const resume = buildResume(answer.structure, answer.questions, source);
+    if (!resume) {
+      Logger.error('AIService', 'A divisão do currículo perdeu linhas demais');
+      throw new AiError('invalid');
+    }
+    return { analysis: answer.analysis, resume };
   }
 
   private validateAndCorrectATSScore(parsed: any): void {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Analysis } from "@/types";
 import { Frase, NotaDaFrase } from "@/components/papel/Frase";
 import { FRASES } from "@/constants/frases";
-import { STATUS_LABELS } from "@/constants";
+import { RESUME_LABELS, STATUS_LABELS } from "@/constants";
 import { describeFailure } from "@/utils/errors";
 import { formatDate, formatLevel } from "@/utils/format";
 import { Button } from "@/components/ui/button";
@@ -131,6 +131,11 @@ function AnalysisRow({ analysis, onAskDelete, onShowError }: AnalysisRowProps) {
         <p className="text-[0.9375rem] text-lapis">
           {formatDate(analysis.createdAt)}
         </p>
+        {analysis.resumeStatus && (
+          <p className="text-[0.9375rem]">
+            {RESUME_LABELS[analysis.resumeStatus]}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 px-6 pb-3 sm:px-9 md:flex-col md:items-start md:justify-center md:border-l md:px-6 md:py-3">
         <div>
@@ -157,7 +162,11 @@ function AnalysisRow({ analysis, onAskDelete, onShowError }: AnalysisRowProps) {
             </p>
           )}
           {(status === "PENDING" || status === "PROCESSING") && (
-            <p className="text-lapis">{STATUS_LABELS[status]}...</p>
+            <p className="text-lapis">
+              {analysis.waitingUntil
+                ? "Fica pronta mais tarde"
+                : `${STATUS_LABELS[status]}...`}
+            </p>
           )}
         </div>
         <div className="relative z-10 -mx-2 flex">
@@ -237,8 +246,7 @@ function DeleteDialog({
             {analysis?.fileName}
           </p>
           <p className="mt-2">
-            As notas, os comentários e o PDF enviado são apagados. Não dá para
-            desfazer.
+            As notas, os comentários e o currículo novo são apagados. Não dá para desfazer.
           </p>
           {error && (
             <ErroCaneta className="mt-4">

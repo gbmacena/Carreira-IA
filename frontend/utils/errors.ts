@@ -9,8 +9,8 @@ interface AnalysisFailure {
 const INTERNAL_DETAIL = /\/[\w.-]+\/|[A-Z]+_[A-Z_]+/;
 
 /**
- * Explica a falha gravada pelo worker (formatErrorMessage em
- * backend/src/analysis/analysis.processor.ts). A ordem importa: a mensagem de
+ * Explica a falha gravada pelo worker (textos em
+ * backend/src/shared/config/constants.config.ts). A ordem importa: a mensagem de
  * chave de API inválida também fala em "limite", mas não é limite de uso.
  */
 export const describeFailure = (
@@ -65,6 +65,13 @@ export const describeFailure = (
     };
   }
 
+  if (/interrompida/i.test(message)) {
+    return {
+      title: "A leitura foi interrompida",
+      details: "Ela não vai continuar sozinha. Envie o currículo de novo.",
+    };
+  }
+
   if (/conexão|connection|network|timeout/i.test(message)) {
     return {
       title: "O serviço de IA não respondeu",
@@ -91,10 +98,7 @@ export const requestErrorMessage = (err: any, fallback: string): string => {
   const message = err?.response?.data?.message;
 
   if (message) {
-    return (Array.isArray(message) ? message.join(". ") : String(message))
-      .replace(/em aproximadamente (\d+) hora\(s\)/, (_, hours) =>
-        hours === "1" ? "em cerca de 1 hora" : `em cerca de ${hours} horas`,
-      );
+    return Array.isArray(message) ? message.join(". ") : String(message);
   }
 
   if (err?.code === "ECONNABORTED") {

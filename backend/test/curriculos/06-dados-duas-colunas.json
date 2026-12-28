@@ -1,0 +1,225 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "SKILLS",
+          "titleLine": 8,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  9,
+                  9
+                ],
+                [
+                  10,
+                  10
+                ],
+                [
+                  11,
+                  11
+                ],
+                [
+                  12,
+                  12
+                ],
+                [
+                  13,
+                  13
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 14,
+          "entries": [
+            {
+              "head": [
+                15,
+                16
+              ],
+              "org": "Universidade do Litoral",
+              "role": "Estatística",
+              "period": "2016 a 2020",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "LANGUAGES",
+          "titleLine": 17,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  18,
+                  18
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "PROFILE",
+          "titleLine": 19,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  20,
+                  21
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 22,
+          "entries": [
+            {
+              "head": [
+                23
+              ],
+              "org": "Mercado Boa Praia",
+              "role": "analista de dados",
+              "period": "2022 até hoje",
+              "items": [
+                [
+                  24,
+                  25
+                ],
+                [
+                  26,
+                  27
+                ],
+                [
+                  28,
+                  28
+                ]
+              ]
+            },
+            {
+              "head": [
+                29
+              ],
+              "org": "Clínica Vila Nova",
+              "role": "assistente de dados",
+              "period": "2020 a 2022",
+              "items": [
+                [
+                  30,
+                  30
+                ],
+                [
+                  31,
+                  32
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "PROJECTS",
+          "titleLine": 33,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  34,
+                  34
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        26,
+        28,
+        31
+      ]
+    },
+    "questions": [
+      {
+        "line": 26,
+        "kind": "RESULT",
+        "text": "O que mudou com a carga automática no Airflow?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Analista de dados com cinco anos de experiência em relatórios de vendas e estoque para redes de lojas.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Troquei planilhas enviadas por e-mail por uma carga automática no Airflow, e o relatório passou a sair às 8h.",
+        "strong": []
+      },
+      {
+        "id": "t3",
+        "text": "Defini com a equipe comercial o cálculo de cada indicador, aumentando a confiança nos números.",
+        "strong": []
+      },
+      {
+        "id": "t4",
+        "text": "Conferi com consultas em SQL os cadastros duplicados de pacientes.",
+        "strong": []
+      }
+    ]
+  }
+}

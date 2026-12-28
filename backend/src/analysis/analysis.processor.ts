@@ -1,104 +1,51 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnApplicationBootstrap } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { PrismaService } from '../prisma/prisma.service';
-import { AIService } from './ai.service';
+import { aiLimits } from '../limits/ai-limits.config';
+import { withLogId } from '../shared/utils/log-context.util';
 import { Logger } from '../shared/utils/logger.util';
-import {
-  ANALYSIS_STATUS,
-  VALIDATION_ERRORS,
-} from '../shared/config/constants.config';
-import {
-  LOGGING_MESSAGES,
-  formatLogMessage,
-} from '../shared/config/logging.messages';
-import * as fs from 'fs';
+import { ANALYSIS_QUEUE, AnalysisQueue, RESCUE_JOB } from './analysis.queue';
+import { AnalyzeJob } from './jobs/analyze.job';
+import { RewriteJob } from './jobs/rewrite.job';
+import { RescueService } from './rescue.service';
 
-@Processor('analysis')
-export class AnalysisProcessor extends WorkerHost {
+@Processor(ANALYSIS_QUEUE, {
+  autorun: false,
+  concurrency: 3,
+  // Uma tentativa leva até 160 s. Se o servidor engasgar e não renovar a trava a
+  // tempo, outro worker não repete a chamada.
+  lockDuration: 3 * 60_000,
+  settings: {
+    backoffStrategy: (attempt: number) => aiLimits().retryDelaysMs[attempt - 1],
+  },
+})
+export class AnalysisProcessor
+  extends WorkerHost
+  implements OnApplicationBootstrap
+{
   constructor(
-    private prisma: PrismaService,
-    private aiService: AIService,
+    private readonly analyzeJob: AnalyzeJob,
+    private readonly rewriteJob: RewriteJob,
+    private readonly rescue: RescueService,
+    private readonly queue: AnalysisQueue,
   ) {
     super();
   }
 
-  async process(job: Job) {
-    const { analysisId, filePath, jobDescription, candidateLevel } = job.data;
+  /** Com `PROCESS_QUEUE=false` a API só recebe, e o worker processa. */
+  onApplicationBootstrap() {
+    if (process.env.PROCESS_QUEUE === 'false') return;
 
-    try {
-      Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_STARTING, {
-        analysisId,
-      });
-
-      await this.prisma.analysis.update({
-        where: { id: analysisId },
-        data: { status: ANALYSIS_STATUS.PROCESSING },
-      });
-
-      Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_READING_PDF, {
-        filePath,
-      });
-      fs.readFileSync(filePath);
-
-      Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_CALLING_AI, {
-        candidateLevel,
-      });
-      const analysisResult = await this.aiService.analyzeResume(
-        filePath,
-        candidateLevel,
-        jobDescription,
-      );
-
-      Logger.info('AnalysisProcessor', LOGGING_MESSAGES.PROCESSOR_SUCCESS);
-
-      await this.prisma.analysis.update({
-        where: { id: analysisId },
-        data: {
-          status: ANALYSIS_STATUS.COMPLETED,
-          generalSummary:
-            analysisResult.generalSummary?.overallOverview || null,
-          estimatedLevel: analysisResult.generalSummary?.estimatedLevel || null,
-          strengths: analysisResult.strengths || null,
-          weaknesses: analysisResult.weaknesses || null,
-          suggestions: analysisResult.suggestions || null,
-          sectionFeedback: analysisResult.sectionFeedback || null,
-          jobMatch: analysisResult.jobMatch || null,
-          scores: analysisResult.scores || null,
-          overallScore: analysisResult.overallScore ?? null,
-          atsScore: analysisResult.atsScore ?? null,
-          completedAt: new Date(),
-        },
-      });
-
-      return { success: true, analysisId };
-    } catch (error) {
-      const errorMessage = error?.message || 'Erro desconhecido';
-
-      Logger.error(
-        'AnalysisProcessor',
-        formatLogMessage(LOGGING_MESSAGES.PROCESSOR_ERROR, {
-          id: analysisId,
-          reason: errorMessage,
-        }),
-        error,
-      );
-
-      await this.prisma.analysis.update({
-        where: { id: analysisId },
-        data: {
-          status: ANALYSIS_STATUS.FAILED,
-          errorMessage: this.formatErrorMessage(errorMessage),
-        },
-      });
-
-      throw error;
-    }
+    const report = (error: Error) =>
+      Logger.error('AnalysisProcessor', 'Falha na fila', error);
+    this.worker.on('error', report);
+    this.worker.run().catch(report);
+    this.queue.scheduleRescue().catch(report);
   }
 
-  /** Só as mensagens escritas para a tela saem daqui; o resto fica no log. */
-  private formatErrorMessage(message: string): string {
-    return (Object.values(VALIDATION_ERRORS) as string[]).includes(message)
-      ? message
-      : 'Erro ao processar análise. Tente novamente.';
+  async process(job: Job, token?: string): Promise<void> {
+    if (job.name === RESCUE_JOB) return this.rescue.run();
+    const step = job.name === 'rewrite' ? this.rewriteJob : this.analyzeJob;
+    return withLogId(job.id, () => step.run(job, token));
   }
 }
