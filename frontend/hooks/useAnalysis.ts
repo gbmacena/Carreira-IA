@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { Analysis } from "@/types";
-import { API_CONFIG, ANALYSIS_STATUS } from "@/constants";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import { pollingInterval, usePolling } from "./usePolling";
 
 export function useAnalysis() {
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
@@ -10,7 +10,6 @@ export function useAnalysis() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const { logout } = useAuth();
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const loadHistory = useCallback(async () => {
     try {
@@ -39,31 +38,7 @@ export function useAnalysis() {
     }
   };
 
-  useEffect(() => {
-    const hasPendingAnalyses = analyses.some(
-      (a) =>
-        a.status === ANALYSIS_STATUS.PENDING ||
-        a.status === ANALYSIS_STATUS.PROCESSING,
-    );
-
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-
-    if (hasPendingAnalyses) {
-      intervalRef.current = setInterval(() => {
-        loadHistory();
-      }, API_CONFIG.POLLING_INTERVAL);
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, [analyses, loadHistory]);
+  usePolling(loadHistory, pollingInterval(analyses));
 
   return {
     analyses,

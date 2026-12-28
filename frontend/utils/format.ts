@@ -8,6 +8,12 @@ const LEVEL_NAMES: Record<string, string> = {
 export const formatLevel = (level: string): string =>
   LEVEL_NAMES[level] ?? level;
 
+export const formatTime = (date: string): string =>
+  new Date(date).toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 export const formatDate = (date: string): string =>
   new Date(date).toLocaleString("pt-BR", {
     day: "2-digit",

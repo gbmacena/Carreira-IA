@@ -1,16 +1,15 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import Cookies from "js-cookie";
 import { AnalysisData } from "@/types/analysis";
-import { API_CONFIG } from "@/constants";
+import { pollingInterval, usePolling } from "./usePolling";
 
 export const useAnalysisDetail = (analysisId: string | string[]) => {
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
   const [loading, setLoading] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const router = useRouter();
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchAnalysis = useCallback(async () => {
     try {
@@ -37,28 +36,7 @@ export const useAnalysisDetail = (analysisId: string | string[]) => {
     fetchAnalysis();
   }, [fetchAnalysis]);
 
-  useEffect(() => {
-    const isProcessing =
-      analysis?.status === "PENDING" || analysis?.status === "PROCESSING";
-
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-
-    if (isProcessing) {
-      intervalRef.current = setInterval(() => {
-        fetchAnalysis();
-      }, API_CONFIG.POLLING_INTERVAL);
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, [analysis?.status, fetchAnalysis]);
+  usePolling(fetchAnalysis, analysis && pollingInterval([analysis]));
 
   const isProcessing =
     analysis?.status === "PENDING" || analysis?.status === "PROCESSING";

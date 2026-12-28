@@ -36,6 +36,8 @@ export interface AnalysisData {
   sectionFeedback: SectionFeedback | null;
   jobMatch: JobMatch | null;
   errorMessage?: string | null;
+  /** Preenchido enquanto espera a cota da IA voltar. */
+  waitingUntil: string | null;
   createdAt: string;
   completedAt: string | null;
 }

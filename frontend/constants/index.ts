@@ -1,5 +1,7 @@
 export const API_CONFIG = {
   POLLING_INTERVAL: 3000,
+  /** Com a cota da IA esgotada, a espera é de horas. */
+  QUOTA_POLLING_INTERVAL: 30000,
   UX_DELAY: 500,
 } as const;
 

@@ -16,6 +16,12 @@ export interface UploadFormData {
   candidateLevel: string;
 }
 
+export interface Usage {
+  resumesLeft: number;
+  resumesPerDay: number;
+  resetsAt: string;
+}
+
 export interface AuthContextData {
   user: User | null;
   login: (email: string, password: string) => Promise<void>;

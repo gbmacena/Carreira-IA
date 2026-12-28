@@ -157,7 +157,11 @@ function AnalysisRow({ analysis, onAskDelete, onShowError }: AnalysisRowProps) {
             </p>
           )}
           {(status === "PENDING" || status === "PROCESSING") && (
-            <p className="text-lapis">{STATUS_LABELS[status]}...</p>
+            <p className="text-lapis">
+              {analysis.waitingUntil
+                ? "Fica pronta mais tarde"
+                : `${STATUS_LABELS[status]}...`}
+            </p>
           )}
         </div>
         <div className="relative z-10 -mx-2 flex">
