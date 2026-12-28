@@ -112,8 +112,13 @@ describe('Limites (e2e)', () => {
       await waitFor(body.id, 'FAILED');
 
       await until(async () => (await usage()).resumesLeft === 3);
-      // Dois modelos em cada uma das três tentativas.
-      expect(generate).toHaveBeenCalledTimes(6);
+      // O primeiro modelo descansa depois da primeira falha.
+      expect(generate.mock.calls.map(([{ model }]) => model)).toEqual([
+        LITE,
+        LITE_RESERVE,
+        LITE_RESERVE,
+        LITE_RESERVE,
+      ]);
     });
 
     it('texto recusado pela IA só devolve a chamada que não aconteceu', async () => {

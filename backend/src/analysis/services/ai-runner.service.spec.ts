@@ -16,10 +16,12 @@ describe('AiRunnerService', () => {
   const generate = jest.fn();
   const reserve = jest.fn();
   const markExhausted = jest.fn();
+  const pause = jest.fn();
+  const isPaused = jest.fn();
   const create = jest.fn();
   const runner = new AiRunnerService(
     { generate } as any,
-    { reserve, markExhausted, nextReset: () => reset } as any,
+    { reserve, markExhausted, pause, isPaused, nextReset: () => reset } as any,
     { aiCall: { create } } as any,
   );
   const run = () =>
@@ -131,9 +133,54 @@ describe('AiRunnerService', () => {
     await expect(run()).rejects.toMatchObject({ kind: 'busy' });
   });
 
-  it('minuto cheio: espera a vaga no mesmo modelo', async () => {
+  it('modelo que não respondeu descansa, e o próximo pedido nem o chama', async () => {
+    generate
+      .mockRejectedValueOnce(new AiError('busy'))
+      .mockResolvedValue(answer());
+    await run();
+    expect(pause.mock.calls).toEqual([[FIRST]]);
+
+    isPaused.mockImplementation(async (model) => model === FIRST);
+    generate.mockClear();
+    reserve.mockClear();
+    await expect(run()).resolves.toBe('certo');
+    expect(usedModels()).toEqual([SECOND]);
+    // Quem descansa não gasta cota.
+    expect(reserve).toHaveBeenCalledTimes(1);
+  });
+
+  it('formato errado não é lentidão: o modelo não descansa', async () => {
+    generate
+      .mockRejectedValueOnce(new AiError('invalid'))
+      .mockResolvedValue(answer());
+    await run();
+    expect(pause).not.toHaveBeenCalled();
+  });
+
+  it('o último modelo é chamado mesmo descansando', async () => {
+    isPaused.mockResolvedValue(true);
+    generate.mockResolvedValue(answer());
+    await expect(run()).resolves.toBe('certo');
+    expect(usedModels()).toEqual([SECOND]);
+  });
+
+  it('um descansando e o outro sem cota: volta em um minuto, não amanhã', async () => {
+    isPaused.mockResolvedValue(true);
+    reserve.mockResolvedValue({ status: 'day', waitMs: 0 });
+    expect(await run().catch((e) => e)).toMatchObject({ dayIsOver: false });
+  });
+
+  it('minuto cheio com outro modelo livre: troca sem esperar', async () => {
+    reserve.mockResolvedValueOnce({ status: 'minute', waitMs: 20_000 });
+    generate.mockResolvedValue(answer());
+    await expect(run()).resolves.toBe('certo');
+    expect(usedModels()).toEqual([SECOND]);
+  });
+
+  it('minuto cheio: espera a vaga no último modelo', async () => {
     jest.useFakeTimers();
     reserve
+      .mockResolvedValueOnce({ status: 'day', waitMs: 0 })
       .mockResolvedValueOnce({ status: 'minute', waitMs: 20_000 })
       .mockResolvedValueOnce({ status: 'minute', waitMs: 10_000 });
     generate.mockResolvedValue(answer());
@@ -144,7 +191,7 @@ describe('AiRunnerService', () => {
     await jest.advanceTimersByTimeAsync(1_000);
 
     await expect(result).resolves.toBe('certo');
-    expect(usedModels()).toEqual([FIRST]);
+    expect(usedModels()).toEqual([SECOND]);
   });
 
   it('se o minuto não abre em 60 segundos, volta para a fila', async () => {

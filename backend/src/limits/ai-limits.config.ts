@@ -13,6 +13,8 @@ export interface AiLimits {
   /** Modelos na ordem de uso, e quantas chamadas da etapa cabem no dia. */
   steps: Record<AiStep, { models: string[]; callsPerDay?: number }>;
   maxRateWaitMs: number;
+  maxRateWaitWithNextMs: number;
+  pauseAfterBusyMs: number;
   maxQuotaWaitMs: number;
   quotaMarginMs: number;
   retryDelaysMs: number[];
@@ -44,8 +46,11 @@ const DEFAULTS: AiLimits = {
       models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'],
     },
   },
-  // Espera por uma vaga no minuto antes de passar ao próximo modelo.
+  // Espera por uma vaga no minuto; menos quando há outro modelo para usar.
   maxRateWaitMs: MINUTE,
+  maxRateWaitWithNextMs: MINUTE / 6,
+  // Modelo que não respondeu descansa, para as próximas pessoas não esperarem.
+  pauseAfterBusyMs: 10 * MINUTE,
   // Espera pela cota do dia antes de desistir.
   maxQuotaWaitMs: 48 * 60 * MINUTE,
   // Folga depois da virada do dia do Google.

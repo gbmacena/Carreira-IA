@@ -94,9 +94,27 @@ export class ModelLimitService {
     );
   }
 
+  /** O modelo demorou ou recusou: os próximos pedidos vão direto ao seguinte. */
+  async pause(model: string): Promise<void> {
+    await this.redis.set(
+      this.pausedKey(model),
+      1,
+      'PX',
+      aiLimits().pauseAfterBusyMs,
+    );
+  }
+
+  async isPaused(model: string): Promise<boolean> {
+    return (await this.redis.exists(this.pausedKey(model))) === 1;
+  }
+
   nextReset(now = new Date()): Date {
     const start = nextDayStart(MODEL_ZONE, now).getTime();
     return new Date(start + aiLimits().quotaMarginMs);
+  }
+
+  private pausedKey(model: string): string {
+    return `cota:pausa:${model}`;
   }
 
   private exhaustedKey(model: string, day: string): string {

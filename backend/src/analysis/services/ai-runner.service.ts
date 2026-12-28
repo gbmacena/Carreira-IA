@@ -37,14 +37,19 @@ export class AiRunnerService {
     let waits: Reservation['status'][] = [];
 
     for (const [index, model] of models.entries()) {
-      const status = await this.reserve(model, task);
+      const isLast = index === models.length - 1;
+      // O último nunca descansa: sem ele, ninguém responderia.
+      if (!isLast && (await this.limits.isPaused(model))) {
+        waits = [...waits, 'minute'];
+        continue;
+      }
+      const status = await this.reserve(model, task, isLast);
       if (status !== 'ok') {
         waits = [...waits, status];
         continue;
       }
 
       try {
-        const isLast = index === models.length - 1;
         return await this.call(task, model, isLast);
       } catch (error) {
         if (!(error instanceof AiError) || error.permanent) throw error;
@@ -59,6 +64,7 @@ export class AiRunnerService {
           if (error.kind === 'invalid' && failure?.kind === 'invalid') {
             throw error;
           }
+          if (error.kind === 'busy') await this.limits.pause(model);
           failure = error;
         }
       }
@@ -76,8 +82,11 @@ export class AiRunnerService {
   private async reserve(
     model: string,
     { step, userId }: AiTask<unknown>,
+    isLast: boolean,
   ): Promise<Reservation['status']> {
-    const deadline = Date.now() + aiLimits().maxRateWaitMs;
+    const { maxRateWaitMs, maxRateWaitWithNextMs } = aiLimits();
+    const deadline =
+      Date.now() + (isLast ? maxRateWaitMs : maxRateWaitWithNextMs);
     for (;;) {
       const { status, waitMs } = await this.limits.reserve(model, step, userId);
       if (status !== 'minute' || Date.now() + waitMs > deadline) return status;
