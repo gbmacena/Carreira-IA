@@ -19,7 +19,13 @@ export interface ResumeText {
   contact: ResumeContact;
 }
 
-const HIDDEN_NAME = '[nome oculto]';
+/** O que fica no banco até a leitura terminar, junto com as linhas ocultas. */
+export interface SourceContact extends ResumeContact {
+  /** Como eram as linhas em que algo foi escondido, pelo número. */
+  originalLines: Record<number, string>;
+}
+
+export const HIDDEN_NAME = '[nome oculto]';
 // O contato fica no começo; em duas colunas, pode vir depois de um título.
 const HEADER_LINES = 12;
 const MAX_LINKS = 30;
@@ -27,7 +33,7 @@ const MAX_LINKS = 30;
 const CITY =
   /(\p{Lu}[\p{L}'. ]{2,40}?)\s*[-,/–(]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/u;
 
-const DOCUMENT_TITLE = /^(?:curr[íi]cul(?:o|um)(?: vitae)?|cv|resume)$/i;
+export const DOCUMENT_TITLE = /^(?:curr[íi]cul(?:o|um)(?: vitae)?|cv|resume)$/i;
 const NAME_WORD = /^(?:\p{Lu}[\p{L}'-]*\.?|d[aeo]s?|e)$/u;
 const NOT_A_NAME = new RegExp(
   '^(?:' +
@@ -52,6 +58,17 @@ export function buildResumeText({ lines, links }: PdfContent): ResumeText {
   if (name) hidden = hidden.map((line) => hideName(line, name));
 
   return { original: lines, hidden, contact: findContact(lines, links, name) };
+}
+
+export function sourceContact({
+  original,
+  hidden,
+  contact,
+}: ResumeText): SourceContact {
+  const changed = original
+    .map((line, index) => [index, line] as const)
+    .filter(([index, line]) => hidden[index] !== line);
+  return { ...contact, originalLines: Object.fromEntries(changed) };
 }
 
 /** Na dúvida devolve null, e a linha segue como texto. */

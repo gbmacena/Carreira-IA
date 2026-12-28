@@ -10,10 +10,11 @@ import {
 } from '../shared/config/constants.config';
 import { AiError, NoQuotaError } from '../shared/errors/ai-error';
 import { Logger } from '../shared/utils/logger.util';
-import { AIService } from './ai.service';
+import { AIService, ResumeReading } from './ai.service';
 import { ANALYSIS_QUEUE, AnalysisQueue, RESCUE_JOB } from './analysis.queue';
 import { AnalysisService } from './analysis.service';
 import { RescueService } from './rescue.service';
+import { createResume, readContact } from './resume-data';
 
 /**
  * Toda mudança de status confere o anterior. Se a pessoa excluiu a análise no
@@ -85,7 +86,8 @@ export class AnalysisProcessor
       const result = await this.aiService.analyzeResume({
         analysisId,
         userId: analysis.userId,
-        resumeText: (analysis.sourceLines as string[]).join('\n'),
+        lines: analysis.sourceLines as string[],
+        contact: readContact(analysis.contact),
         candidateLevel: analysis.candidateLevel,
         jobDescription: analysis.jobDescription,
       });
@@ -99,25 +101,35 @@ export class AnalysisProcessor
     }
   }
 
-  private async saveResult(id: string, result: any): Promise<void> {
-    await this.prisma.analysis.updateMany({
-      where: { id, status: ANALYSIS_STATUS.PROCESSING },
-      data: {
-        status: ANALYSIS_STATUS.COMPLETED,
-        generalSummary: result.generalSummary.overallOverview,
-        estimatedLevel: result.generalSummary.estimatedLevel,
-        strengths: result.strengths,
-        weaknesses: result.weaknesses,
-        suggestions: result.suggestions,
-        sectionFeedback: result.sectionFeedback,
-        jobMatch: result.jobMatch ?? Prisma.DbNull,
-        scores: result.scores,
-        overallScore: result.overallScore,
-        atsScore: result.atsScore,
-        completedAt: new Date(),
-        sourceLines: Prisma.DbNull,
-        contact: Prisma.DbNull,
-      },
+  /** Análise e currículo entram juntos, ou nenhum dos dois. */
+  private async saveResult(
+    id: string,
+    { analysis, resume }: ResumeReading,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (prisma) => {
+      const { count } = await prisma.analysis.updateMany({
+        where: { id, status: ANALYSIS_STATUS.PROCESSING },
+        data: {
+          status: ANALYSIS_STATUS.COMPLETED,
+          generalSummary: analysis.generalSummary.overallOverview,
+          estimatedLevel: analysis.generalSummary.estimatedLevel,
+          strengths: analysis.strengths,
+          weaknesses: analysis.weaknesses,
+          suggestions: analysis.suggestions,
+          sectionFeedback: { ...analysis.sectionFeedback },
+          jobMatch:
+            'jobMatch' in analysis ? { ...analysis.jobMatch } : Prisma.DbNull,
+          scores: { ...analysis.scores },
+          overallScore: analysis.overallScore,
+          atsScore: analysis.atsScore,
+          completedAt: new Date(),
+          sourceLines: Prisma.DbNull,
+          contact: Prisma.DbNull,
+        },
+      });
+      if (count === 0) return;
+
+      await createResume(prisma, id, resume);
     });
   }
 

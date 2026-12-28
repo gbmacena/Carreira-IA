@@ -28,11 +28,43 @@ export const analysisAnswer = (withJob = false) => ({
   }),
 });
 
+/** Serve para qualquer currículo: cada linha é um item, e a que não existe cai. */
+const anyStructure = {
+  nameLine: 1,
+  titleLine: 2,
+  sections: [
+    {
+      type: 'EXPERIENCE',
+      titleLine: null,
+      entries: [
+        {
+          head: [],
+          org: null,
+          role: null,
+          period: null,
+          items: Array.from({ length: 200 }, (_, i) => [i + 1, i + 1]),
+        },
+      ],
+    },
+  ],
+  weakLines: [],
+};
+
+/** Resposta inteira da primeira chamada. */
+export const readingAnswer = (
+  analysis: unknown = analysisAnswer(),
+  structure: unknown = anyStructure,
+  questions: unknown = [],
+) => ({ analysis, structure, questions });
+
 /** O que o GeminiService devolve. */
-export const geminiAnswer = (content: unknown = analysisAnswer()) => ({
+export const rawAnswer = (content: unknown) => ({
   complete: true,
   text: JSON.stringify(content),
   inputTokens: 100,
   outputTokens: 50,
   thoughtTokens: 10,
 });
+
+export const geminiAnswer = (...content: Parameters<typeof readingAnswer>) =>
+  rawAnswer(readingAnswer(...content));

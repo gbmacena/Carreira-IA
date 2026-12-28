@@ -1,4 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import {
+  buildResume,
+  ResumeDraft,
+  StructureSource,
+} from '../resume/structure/resume-structure';
 import { AnalysisResult } from '../shared/types/analysis.types';
 import { AiError } from '../shared/errors/ai-error';
 import { Logger } from '../shared/utils/logger.util';
@@ -11,13 +16,15 @@ import { AiRunnerService } from './services/ai-runner.service';
 import { PromptBuilderService } from './services/prompt-builder.service';
 import { ScoreCalculationService } from './services/score-calculation.service';
 
-export interface ResumeToAnalyze {
+export interface ResumeToAnalyze extends StructureSource {
   analysisId: string;
   userId: string;
-  /** Já sem nome e contatos. */
-  resumeText: string;
   candidateLevel?: string;
-  jobDescription?: string;
+}
+
+export interface ResumeReading {
+  analysis: AnalysisResult;
+  resume: ResumeDraft;
 }
 
 @Injectable()
@@ -28,53 +35,62 @@ export class AIService {
     private readonly scores: ScoreCalculationService,
   ) {}
 
+  /** Primeira chamada: a análise, as seções do currículo e as perguntas. */
   async analyzeResume({
     analysisId,
     userId,
-    resumeText,
     candidateLevel,
-    jobDescription,
-  }: ResumeToAnalyze): Promise<AnalysisResult> {
-    const withJob = Boolean(jobDescription?.trim());
-    const result = await this.runner.run({
+    ...source
+  }: ResumeToAnalyze): Promise<ResumeReading> {
+    const job = source.jobDescription?.trim();
+    const withJob = Boolean(job);
+    const { analysis, resume } = await this.runner.run({
       step: 'analyze',
       analysisId,
       userId,
       promptVersion: PROMPT_VERSION,
-      prompt: withJob
-        ? this.prompts.buildJobSpecificAnalysisPrompt(
-            resumeText,
-            jobDescription,
-            candidateLevel,
-          )
-        : this.prompts.buildGeneralAnalysisPrompt(resumeText, candidateLevel),
+      prompt: this.prompts.buildAnalysisPrompt(
+        source.lines,
+        job,
+        candidateLevel,
+      ),
       schema: buildResponseSchema(withJob),
-      parse: (text) => this.parse(text, withJob),
+      parse: (text) => this.parse(text, withJob, source),
     });
 
-    result.overallScore = this.scores.calculateOverallScore(
-      result.scores,
+    analysis.overallScore = this.scores.calculateOverallScore(
+      analysis.scores,
       candidateLevel,
     );
-    if (withJob) this.validateAndCorrectATSScore(result);
-    return result;
+    if (withJob) this.validateAndCorrectATSScore(analysis);
+    return { analysis, resume };
   }
 
-  private parse(text: string, withJob: boolean): AnalysisResult {
-    let result: AnalysisResult;
+  private parse(
+    text: string,
+    withJob: boolean,
+    source: StructureSource,
+  ): ResumeReading {
+    let answer: any;
     try {
-      result = JSON.parse(text);
+      answer = JSON.parse(text);
     } catch {
       Logger.error('AIService', 'Resposta da IA não é JSON');
       throw new AiError('invalid');
     }
 
-    const invalidField = findInvalidField(result, withJob);
+    const invalidField = findInvalidField(answer?.analysis, withJob);
     if (invalidField) {
       Logger.error('AIService', `Campo fora do formato: ${invalidField}`);
       throw new AiError('invalid');
     }
-    return result;
+
+    const resume = buildResume(answer.structure, answer.questions, source);
+    if (!resume) {
+      Logger.error('AIService', 'A divisão do currículo perdeu linhas demais');
+      throw new AiError('invalid');
+    }
+    return { analysis: answer.analysis, resume };
   }
 
   private validateAndCorrectATSScore(parsed: any): void {

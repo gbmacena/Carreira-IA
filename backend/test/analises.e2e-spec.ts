@@ -82,15 +82,25 @@ describe('Análises (e2e)', () => {
       atsScore: 65,
       estimatedLevel: 'PLENO',
       candidateLevel: 'PLENO',
-      resume: null,
+      resume: { status: 'QUESTIONS' },
       waitingUntil: null,
     });
     const { prompt } = generate.mock.calls[0][0];
-    expect(prompt).toContain('Rota Clara Sistemas\tmar. 2023 – atual');
+    expect(prompt).toContain('Rota Clara Sistemas\\tmar. 2023 – atual');
     expect(prompt).toContain('[nome oculto]');
     expect(prompt).not.toMatch(/marina|90000-0000/i);
 
-    // Nada do texto sobra, e o que é interno não sai pela API.
+    // O contato segue com o currículo novo, para o PDF.
+    const resume = await t.prisma.resume.findUnique({
+      where: { analysisId: body.id },
+    });
+    expect(resume.contact).toMatchObject({
+      name: 'MARINA LOBATO',
+      email: 'marina@example.com',
+    });
+    expect(JSON.stringify(resume.structure)).toContain('Rota Clara Sistemas');
+
+    // Nada do texto sobra na análise, e o que é interno não sai pela API.
     expect(await row(body.id)).toMatchObject({
       sourceLines: null,
       contact: null,
@@ -115,9 +125,45 @@ describe('Análises (e2e)', () => {
         estimatedLevel: 'PLENO',
         errorMessage: null,
         waitingUntil: null,
-        resumeStatus: null,
+        resumeStatus: 'QUESTIONS',
       },
     ]);
+  });
+
+  it('currículo e perguntas entram junto com a análise', async () => {
+    const line = 'Fiz a tela de pedidos em React';
+    generate.mockImplementation(async ({ prompt }) => {
+      const { curriculo } = JSON.parse(prompt.split('DADOS:\n')[1]);
+      const at = curriculo.findIndex((text: string) => text.includes(line)) + 1;
+      return geminiAnswer(analysisAnswer(), undefined, [
+        { line: at, kind: 'QUANTITY', text: 'Quantas lojas usam a tela?' },
+        { line: at + 1, kind: 'TOOL', text: 'Você usou Docker?' },
+      ]);
+    });
+    const { body } = await send(
+      buildPdf([
+        ['Ana Lima', 'Desenvolvedora', line, 'Corrigi erros do sistema antigo'],
+        Array(3).fill('Atendi pessoas da loja do bairro.'),
+      ]),
+    ).expect(201);
+    await waitFor(body.id, 'COMPLETED');
+
+    const resume = await t.prisma.resume.findUnique({
+      where: { analysisId: body.id },
+      include: { items: true, questions: true },
+    });
+    expect(resume.items).toEqual([
+      expect.objectContaining({ originalText: line, decision: 'PENDING' }),
+    ]);
+    expect(resume.questions).toEqual([
+      expect.objectContaining({
+        text: 'Quantas lojas usam a tela?',
+        itemId: resume.items[0].id,
+        answer: null,
+      }),
+    ]);
+    await remove(body.id).expect(204);
+    expect(await t.prisma.resumeItem.count()).toBe(0);
   });
 
   it('guarda nota zero como zero', async () => {
@@ -333,7 +379,7 @@ describe('Análises (e2e)', () => {
           userId: account.id,
           fileName: 'parada.pdf',
           status: 'PROCESSING',
-          sourceLines: ['Texto da análise parada'],
+          sourceLines: ['Cargo', 'Loja', 'Texto da análise parada'],
           updatedAt: new Date(Date.now() - 11 * 60_000),
           ...data,
         },

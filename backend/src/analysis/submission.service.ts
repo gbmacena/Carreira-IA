@@ -8,7 +8,11 @@ import { createHash } from 'crypto';
 import { PersonLimitService } from '../limits/person-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PdfReaderService } from '../resume/pdf-reader.service';
-import { buildResumeText, ResumeText } from '../resume/resume-text';
+import {
+  buildResumeText,
+  ResumeText,
+  sourceContact,
+} from '../resume/resume-text';
 import { APP_CONFIG } from '../shared/config/app.config';
 import { VALIDATION_ERRORS } from '../shared/config/constants.config';
 import { Logger } from '../shared/utils/logger.util';
@@ -134,7 +138,7 @@ export class SubmissionService {
     userId: string,
     file: Express.Multer.File,
     { jobDescription, candidateLevel }: CreateAnalysisDto,
-    { hidden, contact }: ResumeText,
+    text: ResumeText,
     contentHash: string,
     createdAt: Date,
   ): Promise<CreatedAnalysis> {
@@ -147,8 +151,8 @@ export class SubmissionService {
         candidateLevel,
         contentHash,
         promptVersion: PROMPT_VERSION,
-        sourceLines: hidden,
-        contact: { ...contact },
+        sourceLines: text.hidden,
+        contact: { ...sourceContact(text) },
         // O dia da cobrança: é para ele que o limite volta, se falhar.
         createdAt,
       },
