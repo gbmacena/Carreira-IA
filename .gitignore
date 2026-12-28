@@ -45,6 +45,7 @@ frontend/.next/
 uploads/
 backend/uploads/
 *.pdf
+!backend/test/curriculos/*.pdf
 
 # IDE
 .vscode/
