@@ -29,6 +29,7 @@ describe('conferência das perguntas', () => {
       'Com qual ferramenta você montou as planilhas?',
       'TOOL',
     ],
+    ['Cuido do estoque', 'Há quanto tempo você cuida do estoque?', 'DEADLINE'],
     ['Migrei o banco', 'Em quanto tempo você migrou o banco?', 'DEADLINE'],
   ])('passa: %s → %s', (phrase, text, kind) => {
     expect(check(phrase, text, kind)).toBeNull();

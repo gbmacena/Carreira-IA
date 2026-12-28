@@ -297,6 +297,32 @@ describe('trava contra invenção', () => {
     expect(check(original, text)).toBeNull();
   });
 
+  it.each<Case>([
+    [
+      'A consulta passou de 4,2 segundos para 600 ms',
+      'Reduzi a consulta de 4,2 segundos para 600 ms',
+    ],
+    [
+      'A loja foi de 3 para 5 vendedores',
+      'Aumentei a loja de 3 para 5 vendedores',
+    ],
+  ])('a queda ou a alta já estava nos números: %s → %s', (original, text) => {
+    expect(check(original, text)).toBeNull();
+  });
+  it.each<Case>([
+    [
+      'A loja foi de 3 para 5 vendedores',
+      'Reduzi a loja de 3 para 5 vendedores',
+    ],
+    [
+      'Atendi 3 lojas, 2 para cada vendedor',
+      'Reduzi 3 lojas para 2 por vendedor',
+    ],
+    ['Cuidei de 3 lojas em 2 cidades', 'Reduzi 3 lojas em 2 cidades'],
+  ])('mas não o contrário: %s → %s', (original, text) => {
+    expect(check(original, text)).toBe('RESULT');
+  });
+
   it('no perfil vale o currículo inteiro', () => {
     const original = 'Desenvolvedora com foco em logística';
     const text = 'Desenvolvedora com foco em logística e 3 anos de React';

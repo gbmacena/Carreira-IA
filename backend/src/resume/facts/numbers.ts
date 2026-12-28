@@ -101,9 +101,13 @@ function spellAsDigits(text: string): string {
     .replace(/[a-z]+/g, (word) => String(WORDS[word] ?? word));
 }
 
-export function findNumbers(text: string): NumberFact[] {
-  const source = spellAsDigits(text);
-  const found: NumberFact[] = [];
+interface Placed extends NumberFact {
+  start: number;
+  end: number;
+}
+
+function place(source: string): Placed[] {
+  const found: Placed[] = [];
   for (const match of source.matchAll(NUMBER)) {
     const [whole, currency, digits] = match;
     const end = match.index + whole.length;
@@ -126,9 +130,48 @@ export function findNumbers(text: string): NumberFact[] {
       value,
       unit: currency ? 'R$' : (unit ?? ''),
       hedged: HEDGE.test(source.slice(0, match.index)),
+      start: match.index,
+      end,
     });
   }
   return found;
+}
+
+export const findNumbers = (text: string): NumberFact[] =>
+  place(spellAsDigits(text)).map(({ value, unit, hedged }) => ({
+    value,
+    unit,
+    hedged,
+  }));
+
+const SECONDS: Record<string, number> = {
+  ms: 0.001,
+  s: 1,
+  min: 60,
+  h: 3600,
+  dia: 86400,
+  semana: 604800,
+  mes: 2.6e6,
+  ano: 3.15e7,
+};
+
+/** "De 4,2 segundos para 600 ms" é uma queda: diz para onde o número foi. */
+export function findChanges(text: string): ('down' | 'up')[] {
+  const source = spellAsDigits(text);
+  const numbers = place(source);
+  return numbers.slice(1).flatMap((to, index) => {
+    const from = numbers[index];
+    const between = source.slice(from.end, to.start);
+    const unit = from.unit || to.unit;
+    const comparable =
+      unit === to.unit || (unit in SECONDS && to.unit in SECONDS);
+    if (!comparable || !/^[^.;]{0,20}\bpara (?:r\$ ?)?$/.test(between))
+      return [];
+
+    const difference =
+      to.value * (SECONDS[to.unit] ?? 1) - from.value * (SECONDS[unit] ?? 1);
+    return difference ? [difference < 0 ? 'down' : 'up'] : [];
+  });
 }
 
 export const isYear = ({ value, unit }: NumberFact): boolean =>

@@ -160,6 +160,37 @@ describe('buildResume', () => {
     });
   });
 
+  it('período partido em duas linhas do cabeçalho continua inteiro', () => {
+    const lines = ['Estatística, Universidade Azul, 2016 a', '2020'];
+    const { sections } = buildResume(
+      {
+        sections: [
+          {
+            type: 'EDUCATION',
+            entries: [
+              {
+                head: [1, 2],
+                org: 'Universidade Azul',
+                role: 'Estatística',
+                period: '2016 a 2020',
+              },
+            ],
+          },
+        ],
+      },
+      [],
+      {
+        lines,
+        contact: sourceContact(buildResumeText({ pages: 1, lines, links: [] })),
+      },
+    );
+    expect(sections[0].entries[0]).toMatchObject({
+      org: 'Universidade Azul',
+      period: '2016 a 2020',
+      detail: null,
+    });
+  });
+
   it('linha que a IA esqueceu entra junto da anterior', () => {
     const { sections } = build(
       change(({ sections: [, experience] }) => {

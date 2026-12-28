@@ -1,5 +1,5 @@
 import { jobNamesNotIn, namesNotIn } from './names';
-import { findNumbers, NumberFact } from './numbers';
+import { findChanges, findNumbers, NumberFact } from './numbers';
 import { hasRoot, plain, plainWords } from './plain-text';
 
 /** Por que a sugestão da IA foi recusada. A tela traduz cada um. */
@@ -42,9 +42,11 @@ const NOT_A_VERB =
   /^(?:ultimos|minimos|maximos|proximos|mesmos|termos|ramos|extremos|otimos|supremos|animos)$/;
 
 // Dentro da mesma família, trocar a palavra não muda o que a pessoa afirmou.
+const DOWN = 'reduz reduc diminu cort baix caiu cair queda encurt';
+const UP = 'aument elev cresc ampli subi';
 const RESULTS = [
-  'reduz reduc diminu cort baix caiu cair queda encurt',
-  'aument elev cresc ampli subi',
+  DOWN,
+  UP,
   'melhor aprimor aperfeic',
   'otimiz',
   'aceler agiliz',
@@ -239,10 +241,17 @@ function raisesRole(
 function hasNewResult(facts: string, text: string): boolean {
   const words = plainWords(text);
   const known = plainWords(facts);
+  // "Passou de 3 dias para 1" já conta a redução, sem usar a palavra.
+  const changes = findChanges(facts);
+  const isShown = (family: string[]) =>
+    (changes.includes('down') && family.join(' ') === DOWN) ||
+    (changes.includes('up') && family.join(' ') === UP);
+
   return RESULTS.some(
     (family) =>
       family.some((word) => hasRoot(words, word)) &&
-      !family.some((word) => hasRoot(known, word)),
+      !family.some((word) => hasRoot(known, word)) &&
+      !isShown(family),
   );
 }
 

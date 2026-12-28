@@ -211,7 +211,8 @@ class StructureBuilder {
     { org, role, period }: { org?: string; role?: string; period?: string },
     head: number[],
   ): Omit<DraftEntry, 'head' | 'items'> {
-    let rest = head.map((line) => this.printLine(line)).join(' | ');
+    // Uma data pode começar em uma linha e terminar na outra.
+    let rest = head.map((line) => this.printLine(line)).join('\n');
     const copy = (wanted?: string): string | null => {
       const words = tidy(typeof wanted === 'string' ? wanted : '');
       if (!words) return null;
@@ -223,14 +224,14 @@ class StructureBuilder {
         new RegExp(`(?<![\\p{L}\\d])${pattern}(?![\\p{L}\\d])`, 'iu'),
       );
       if (!match) return null;
-      rest = rest.replace(match[0], ' | ');
+      rest = rest.replace(match[0], '\n');
       return tidy(match[0]);
     };
 
     const found = { period: copy(period), org: copy(org), role: copy(role) };
     const detail =
       rest
-        .split(/\s*\|\s*|\s+[–—-]\s+|\s{2,}/)
+        .split(/\s*[|\n]\s*|\s+[–—-]\s+|\s{2,}/)
         .map((part) =>
           tidy(part.replace(/^[\s,;:•·()–—-]+|[\s,;:•·(–—-]+$/g, '')),
         )

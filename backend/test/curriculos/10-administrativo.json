@@ -1,0 +1,130 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": null,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 3,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  4,
+                  4
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 5,
+          "entries": [
+            {
+              "head": [
+                6
+              ],
+              "org": "Escola Estadual do Guamá",
+              "role": "Ensino médio completo",
+              "period": "2025",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "COURSES",
+          "titleLine": 7,
+          "entries": [
+            {
+              "head": [
+                8
+              ],
+              "org": "Centro Comunitário Ver-o-Rio",
+              "role": "Informática básica",
+              "period": "2025",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 9,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  10,
+                  10
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        4,
+        10
+      ]
+    },
+    "questions": [
+      {
+        "line": 10,
+        "kind": "DEADLINE",
+        "text": "Há quanto tempo você ajuda na loja da família?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Busco o primeiro emprego como auxiliar administrativa, com muita proatividade.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Ajudo na loja da família com o estoque e as contas desde 2023.",
+        "strong": []
+      }
+    ]
+  }
+}

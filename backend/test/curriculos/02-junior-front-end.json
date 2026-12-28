@@ -1,0 +1,222 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      },
+      "jobMatch": {
+        "adherencePercentage": 60,
+        "mainGaps": [
+          "Parte do que o anúncio pede não aparece no currículo."
+        ],
+        "missingKeywords": [
+          "testes automatizados",
+          "Figma",
+          "Next.js",
+          "Storybook"
+        ],
+        "suggestions": [
+          "Conte onde você usou o que a vaga pede."
+        ]
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  5
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 6,
+          "entries": [
+            {
+              "head": [
+                7,
+                8
+              ],
+              "org": "Transportes Serra Azul",
+              "role": "Desenvolvedora Front-end Júnior",
+              "period": "mar. 2024 – atual",
+              "items": [
+                [
+                  9,
+                  9
+                ],
+                [
+                  10,
+                  10
+                ],
+                [
+                  11,
+                  11
+                ],
+                [
+                  12,
+                  12
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 13,
+          "entries": [
+            {
+              "head": [
+                14,
+                15
+              ],
+              "org": "Faculdade Rio Bonito",
+              "role": "Análise e Desenvolvimento de Sistemas",
+              "period": "2021 – 2023",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 16,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  17,
+                  17
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "LANGUAGES",
+          "titleLine": 18,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  19,
+                  19
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        5,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "questions": [
+      {
+        "line": 5,
+        "kind": "DEADLINE",
+        "text": "Há quanto tempo você trabalha com React e TypeScript?"
+      },
+      {
+        "line": 9,
+        "kind": "QUANTITY",
+        "text": "Quantas telas você desenvolveu?"
+      },
+      {
+        "line": 10,
+        "kind": "RESULT",
+        "text": "O que mudou no rastreio depois da sua manutenção?"
+      },
+      {
+        "line": 11,
+        "kind": "ROLE",
+        "text": "Qual era o seu papel nas reuniões de operação?"
+      },
+      {
+        "line": 12,
+        "kind": "TOOL",
+        "text": "Com qual ferramenta você fez o ajuste do site?"
+      }
+    ]
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Desenvolvedora front-end com 2 anos de trabalho com React e TypeScript.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Desenvolvi 12 telas em React para o sistema de rastreio.",
+        "strong": [
+          "12 telas"
+        ]
+      },
+      {
+        "id": "t3",
+        "text": "Mantenho o sistema de rastreio de entregas.",
+        "strong": []
+      },
+      {
+        "id": "t4",
+        "text": "Participei de reuniões com o time de operação e escrevi testes automatizados.",
+        "strong": []
+      },
+      {
+        "id": "t5",
+        "text": "Ajustei o site para celular com CSS.",
+        "strong": []
+      }
+    ]
+  }
+}

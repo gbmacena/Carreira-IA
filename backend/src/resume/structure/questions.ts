@@ -8,7 +8,7 @@ const MAX_LENGTH = 160;
 
 // Só pergunta aberta: "Você usou Docker?" sugere a resposta.
 const OPEN_QUESTION =
-  /^(?:(?:em|de|com|por|para|a|ate|desde|durante|no|na) )?(?:o )?(?:quant[oa]s?|qual|quais|que|quem|como|onde|quando)\b/;
+  /^(?:(?:em|de|com|por|para|a|ate|desde|durante|no|na|ha) )?(?:o )?(?:quant[oa]s?|qual|quais|que|quem|como|onde|quando)\b/;
 const EMPTY_WORDS = new Set(
   'para como pela pelo mais menos quando sobre esse essa este esta voce qual quais quantos quantas quanto quanta fazia foram eram sua seus suas durante entre cada tambem'.split(
     ' ',

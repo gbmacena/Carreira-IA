@@ -17,7 +17,7 @@ import {
 import { buildPdf } from './pdf';
 
 const example: Buffer = readFileSync(
-  path.join(__dirname, 'curriculos/pleno-full-stack.pdf'),
+  path.join(__dirname, 'curriculos/03-pleno-full-stack.pdf'),
 );
 
 /** Segura a resposta da IA até o teste liberar. */

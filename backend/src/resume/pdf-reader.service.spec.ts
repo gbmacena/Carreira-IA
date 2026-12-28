@@ -19,7 +19,7 @@ describe('PdfReaderService', () => {
 
   it('lê currículo com data à direita, link clicável e acento', async () => {
     const { pages, lines, links } = await service.read(
-      example('pleno-full-stack.pdf'),
+      example('03-pleno-full-stack.pdf'),
     );
 
     expect(pages).toBe(2);
@@ -33,7 +33,7 @@ describe('PdfReaderService', () => {
   });
 
   it('lê uma coluna de cada vez em currículo de duas colunas', async () => {
-    const { lines } = await service.read(example('dados-duas-colunas.pdf'));
+    const { lines } = await service.read(example('06-dados-duas-colunas.pdf'));
     const order = ['Contato', 'Idiomas', 'Resumo', 'Experiência', 'Projetos'];
 
     expect(lines.filter((line) => order.includes(line))).toEqual(order);
@@ -87,7 +87,7 @@ describe('PdfReaderService', () => {
 
   it('desiste do PDF que demora', async () => {
     jest.replaceProperty(RESUME_CONFIG, 'READ_TIMEOUT_MS', 1);
-    await expect(service.read(example('pleno-full-stack.pdf'))).rejects.toThrow(
+    await expect(service.read(example('03-pleno-full-stack.pdf'))).rejects.toThrow(
       RESUME_ERRORS.TOO_SLOW,
     );
   });

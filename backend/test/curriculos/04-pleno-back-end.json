@@ -1,0 +1,173 @@
+{
+  "analise": {
+    "analysis": {
+      "scores": {
+        "formatacao": 70,
+        "clareza": 80,
+        "experiencia": 60,
+        "habilidades": 60,
+        "impacto": 50
+      },
+      "atsScore": 65,
+      "generalSummary": {
+        "estimatedLevel": "PLENO",
+        "overallOverview": "Resumo"
+      },
+      "strengths": [
+        "a"
+      ],
+      "weaknesses": [
+        "b"
+      ],
+      "suggestions": [
+        "c"
+      ],
+      "sectionFeedback": {
+        "resumoProfissional": "a",
+        "experiencias": "b",
+        "habilidades": "c",
+        "organizacaoGeral": "d"
+      }
+    },
+    "structure": {
+      "nameLine": 1,
+      "titleLine": 2,
+      "sections": [
+        {
+          "type": "PROFILE",
+          "titleLine": 4,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  5,
+                  6
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EXPERIENCE",
+          "titleLine": 7,
+          "entries": [
+            {
+              "head": [
+                8,
+                9
+              ],
+              "org": "Pagamentos Ipê",
+              "role": "Desenvolvedor Back-end Pleno",
+              "period": "2023 – atual",
+              "items": [
+                [
+                  10,
+                  11
+                ],
+                [
+                  12,
+                  12
+                ],
+                [
+                  13,
+                  13
+                ]
+              ]
+            },
+            {
+              "head": [
+                14,
+                15
+              ],
+              "org": "Loja Jatobá",
+              "role": "Desenvolvedor Back-end Júnior",
+              "period": "2021 – 2023",
+              "items": [
+                [
+                  16,
+                  16
+                ],
+                [
+                  17,
+                  17
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "EDUCATION",
+          "titleLine": 18,
+          "entries": [
+            {
+              "head": [
+                19,
+                20
+              ],
+              "org": "Instituto do Cerrado",
+              "role": "Sistemas de Informação",
+              "period": "2017 – 2020",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "COURSES",
+          "titleLine": 21,
+          "entries": [
+            {
+              "head": [
+                22,
+                23
+              ],
+              "org": "Oracle Certified Associate, Java SE 11",
+              "role": null,
+              "period": "2022",
+              "items": []
+            }
+          ]
+        },
+        {
+          "type": "SKILLS",
+          "titleLine": 24,
+          "entries": [
+            {
+              "head": [],
+              "org": null,
+              "role": null,
+              "period": null,
+              "items": [
+                [
+                  25,
+                  25
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "weakLines": [
+        10
+      ]
+    },
+    "questions": []
+  },
+  "reescrita": {
+    "items": [
+      {
+        "id": "t1",
+        "text": "Desenvolvedor back-end com 5 anos em sistemas de pagamento. Trabalho com Java, Spring Boot e PostgreSQL.",
+        "strong": []
+      },
+      {
+        "id": "t2",
+        "text": "Reduzi em 80% o tempo de fechamento do lote diário, processando as transações em paralelo com Kafka.",
+        "strong": []
+      }
+    ]
+  }
+}
