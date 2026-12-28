@@ -214,6 +214,31 @@ describe('buildResume', () => {
     expect(sections[0].entries[0].items).toHaveLength(1);
   });
 
+  it('frase que a IA pôs também no cabeçalho continua podendo mudar', () => {
+    const phrase = 'Ajudo na loja da família com o estoque e as contas.';
+    const lines = ['Bruna Tavares', 'Outras experiências', phrase];
+    const draft = buildResume(
+      {
+        nameLine: 1,
+        sections: [
+          {
+            type: 'EXPERIENCE',
+            titleLine: 2,
+            entries: [{ head: [3], org: 'loja da família', items: [[3, 3]] }],
+          },
+        ],
+        weakLines: [3],
+      },
+      [],
+      {
+        lines,
+        contact: sourceContact(buildResumeText({ pages: 1, lines, links: [] })),
+      },
+    );
+    expect(draft.items.map((item) => item.originalText)).toEqual([phrase]);
+    expect(draft.sections[0].entries[0].org).toBeNull();
+  });
+
   it('um trecho não engole o emprego seguinte', () => {
     const { sections } = build(
       change(({ sections: [, experience] }) => {

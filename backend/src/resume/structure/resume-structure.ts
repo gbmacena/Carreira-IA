@@ -12,6 +12,13 @@ import { SourceContact } from '../resume-text';
 import { besidesContact, labelLink, shortUrl } from './contact-lines';
 import { MAX_QUESTIONS, questionProblem } from './questions';
 
+interface AiEntry {
+  head?: number[];
+  org?: string;
+  role?: string;
+  period?: string;
+  items?: number[][];
+}
 /** Resposta da IA, ainda sem conferir. Linhas contam a partir de 1. */
 export interface AiStructure {
   nameLine?: number;
@@ -19,13 +26,7 @@ export interface AiStructure {
   sections?: {
     type?: string;
     titleLine?: number;
-    entries?: {
-      head?: number[];
-      org?: string;
-      role?: string;
-      period?: string;
-      items?: number[][];
-    }[];
+    entries?: AiEntry[];
   }[];
   weakLines?: number[];
 }
@@ -173,6 +174,7 @@ class StructureBuilder {
       heads: asList(section.entries).map((entry) => ({
         entry,
         head: asList(entry.head)
+          .filter((line) => !this.isPhrase(line, entry))
           .map((line) => this.take(line))
           .filter((line) => line !== null),
       })),
@@ -189,6 +191,15 @@ class StructureBuilder {
           .filter((lines) => lines.length),
       })),
     }));
+  }
+
+  /** Sem cargo nem período, a linha que a IA pôs nos dois lugares é uma frase. */
+  private isPhrase(line: number, { role, period, items }: AiEntry): boolean {
+    return (
+      !role &&
+      !period &&
+      asList(items).some(([start, end = start]) => start <= line && line <= end)
+    );
   }
 
   /** As linhas do trecho, separadas onde começa outro marcador de lista. */
