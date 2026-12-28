@@ -1,5 +1,5 @@
 import { QuestionKind } from '@prisma/client';
-import { findNames, isTool, jobNamesNotIn, namesNotIn } from '../facts/names';
+import { findNames, isTool, jobToolsNotIn, namesNotIn } from '../facts/names';
 import { findNumbers, isYear, TIME_UNITS } from '../facts/numbers';
 import { hasRoot, plain, plainWords } from '../facts/plain-text';
 
@@ -90,7 +90,7 @@ export function questionProblem(
   if (
     inventsNumber ||
     namesNotIn(source, text).length ||
-    jobNamesNotIn(source, text, job).length
+    jobToolsNotIn(source, text, job).length
   ) {
     return 'traz dado novo';
   }

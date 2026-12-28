@@ -1,4 +1,4 @@
-import { jobNamesNotIn, namesNotIn } from './names';
+import { jobToolsNotIn, namesNotIn, usesMissingKeyword } from './names';
 import { findChanges, findNumbers, NumberFact } from './numbers';
 import { hasRoot, plain, plainWords } from './plain-text';
 
@@ -19,7 +19,7 @@ export interface GuardSource {
   original: string;
   /** Resposta da pessoa à pergunta deste trecho. */
   answer?: string | null;
-  /** Cabeçalho do emprego ou projeto: vale só para nomes. */
+  /** Cabeçalho do emprego ou projeto: vale para nomes e para o cargo. */
   head?: string;
   /** No perfil, que resume a carreira, vale o currículo inteiro. */
   wholeResume?: string;
@@ -28,12 +28,42 @@ export interface GuardSource {
   missingKeywords?: string[];
 }
 
-const LEADERSHIP = (
-  'lider lead coorden gerenci gestor chef supervision mentor dirig arquitet ' +
-  'fundei fundad idealiz comand encarreg responsa'
-).split(' ');
-const EXACT_LEADERSHIP = /\b(?:geri|geria|gerir|gerindo)\b/;
-const HELP = 'ajud particip apoi auxili colabor contribu suporte'.split(' ');
+/** Comandar gente: quem já disse uma dessas pode usar outra. */
+const LEADS =
+  /^(?:lider|lead|coorden|gerenci|gerent|gest(?:ao|or)|geri[aur]?$|gerindo|chef|supervis|comand|encarreg)/;
+/** Estas não se trocam: cada uma afirma uma coisa diferente. */
+const ROLES = 'mentor dirig arquitet fundei fundad idealiz responsa'.split(' ');
+// "Relatórios para o coordenador": quem mandava era outra pessoa.
+const SOMEONE_ELSE =
+  /\b(?:a[os]?|d[ao]s?|pel[ao]s?|com|para|pra|junto)(?: [ao]s?| um| uma| meus?| minhas?)? (?:lider|coordenador|gerente|gestor|chefe|supervisor|diretor|encarregad)[a-z]*/g;
+const HELP = 'ajud particip apoi auxili colabor contribu'.split(' ');
+const NOT_HELP = /^(?:colaborador|participante|contribuinte)/;
+// "Suporte a usuários" é o trabalho. "Suporte à implantação" é ajuda.
+const SUPPORT =
+  /\bsuporte (?:a|ao|aos|as|na|no|nas|nos|em|para) (?:[a-z]+ )?(?:equipe|time|projeto|[a-z]+(?:cao|coes|mento|mentos|agem))\b/;
+
+/** Cargos. Na mesma linha, um pode virar o outro. */
+const JOBS = [
+  /^(?:desenvolvedora?|programadora?|dev)$/,
+  /^engenheir[oa]$/,
+  /^analista$/,
+  /^cientista$/,
+  /^consultora?$/,
+  /^enfermeir[oa]$/,
+  /^medic[oa]$/,
+  /^advogad[oa]$/,
+  /^cozinheir[oa]$/,
+  /^diretora?$/,
+];
+// "Equipe médica" e "médico de plantão que atendi" não dizem o cargo da pessoa.
+const AS_JOB =
+  /(?:^|\b(?:como|de|fui|era|sou|cargo|funcao)(?: um| uma| [ao])? )(?:[a-z]+ )?$/;
+/** Quem começou assim não pode perder a palavra pelo caminho. */
+const STARTING =
+  /\b(?:estagi\w+|aprendiz|trainee|ajudante|assistente|auxiliar|tecnic[oa] (?:de|em))\b/g;
+const LEVEL =
+  /\b(?:desenvolvedora?|programadora?|dev|analista|engenheir[oa]|designer|arquitet[oa]|consultora?|tecnic[oa])(?: [a-z-]+){0,2}? (plen[oa]|senior|principal|chefe|master|staff|especialista)\b/;
+
 const ATTENDED =
   /treinament|curso|event|palestra|congresso|workshop|capacitac|seminario|reuni/;
 const TEAM = 'equipe time junto grupo'.split(' ');
@@ -61,8 +91,11 @@ const RESULTS = [
 const VAGUE_AMOUNTS: [root: string, same?: Partial<NumberFact>][] = [
   ['dobr', { value: 2, unit: 'x' }],
   ['duplic', { value: 2, unit: 'x' }],
-  ['triplic', { value: 3, unit: 'x' }],
+  ['tripl', { value: 3, unit: 'x' }],
+  ['quadrupl', { value: 4, unit: 'x' }],
+  ['quintupl', { value: 5, unit: 'x' }],
   ['dezenas'],
+  ['duzias'],
   ['centenas'],
   ['milhares'],
   ['milhoes'],
@@ -75,6 +108,16 @@ const FREQUENCIES = [
   ['anua', 'ano'],
 ];
 
+/** "Por mês" não vira "por semana". */
+const RATE = /(?:\b(?:por|ao|cada|a cada)|\/) ?(hora|dia|semana|mes|ano)\b/g;
+const SAME_RATE: Record<string, RegExp> = {
+  hora: /\bhoras?\b/,
+  dia: /\bdias?\b|\bdiari/,
+  semana: /\bseman/,
+  mes: /\bmes(?:es)?\b|\bmensa/,
+  ano: /\banos?\b|\banua/,
+};
+
 const PRAISE = (
   'escalav escalab robust inovad excelen sucesso significativ expressiv impact eficien eficaz ' +
   'especialista expert senior proativ complex critic estrategic referencia premiad fluen avancad ' +
@@ -86,7 +129,7 @@ const PRAISE_PHRASES =
 // Frase de currículo começa por verbo ou substantivo comum. Fora disso, a
 // maiúscula do começo pode estar escondendo o nome de uma empresa.
 const COMMON_START =
-  /(?:ei|i|ou|ava|ia|o|mento|cao|sao|vel|das?|dos|ndo|dor|dora|gem|ista|ente|mos)$|^(?:fiz|trouxe|tive|estive|pude|com|em|para|por|como|a|as|os|na|nas|nos|uma|equipe)$/;
+  /(?:ei|i|ive|ou|ava|ia|o|mento|cao|sao|vel|das?|dos|ndo|dor|dora|gem|ista|ente|mos)$|^(?:fiz|trouxe|tive|estive|pude|com|em|para|por|como|a|as|os|na|nas|nos|uma|equipe)$/;
 
 const MIN_COMMON_WORDS = 0.3;
 const root = (word: string) => word.slice(0, 4);
@@ -97,18 +140,41 @@ const bigWords = (text: string) =>
       .map(root),
   );
 
+const NEGATION =
+  /\b(?:nao|nunca|jamais|nenhum|nenhuma|nem|nada de|so de (?:nome|ouvir)|so ouvi)\b/;
+const WISH =
+  /\b(?:queria|gostaria|pretendo|quero|planejo|vou aprender|falt(?:a|ou) aprender|estou aprendendo)\b/;
+/** Uma negação sem assunto: "Docker? Nem pensar", "Docker, nunca usei". */
+const BARE_NEGATION =
+  /^(?:(?:nao|nunca|jamais|nem)(?: (?:pensar|usei|uso|mexi|trabalhei|conheco|sei usar|tive|fiz|cheguei a usar))?|de jeito nenhum)$/;
+
 /** "Não usei Docker, só Redis" afirma só o Redis. */
-function affirmed(answer: string): string {
-  return answer
-    .split(/[.;!?\n]+\s*|,\s+|\s+mas\s+/)
-    .filter(
-      (part) => !/\b(?:nao|nunca|nenhum|nenhuma|sem|nem)\b/.test(plain(part)),
-    )
-    .join('. ');
+export function affirmed(answer: string): string {
+  // Ponto só fecha frase antes de espaço: 4.200 e ASP.NET ficam inteiros.
+  const parts = answer
+    .split(/([.;!?]+(?=\s|$)|\n+|,(?=\s)|\s+(?:mas|porém)\s+)/)
+    .filter((part) => part !== undefined);
+  const kept: string[] = [];
+  for (let index = 0; index < parts.length; index += 2) {
+    const [part] = parts[index]
+      .trim()
+      .split(/\s+(?=(?:sem|nem)\s)|\s+e\s+(?=n[ãa]o\s)/i);
+    const simple = plain(part).trim();
+    if (!simple) continue;
+    if (BARE_NEGATION.test(simple)) kept.pop();
+    else if (/^sem\b/.test(simple)) continue;
+    else if (!NEGATION.test(simple) && !WISH.test(simple)) {
+      kept.push(part.trim() + (parts[index + 1]?.trim() === ',' ? ',' : '.'));
+    }
+  }
+  return kept.join(' ');
 }
 
 const sameNumber = (a: NumberFact) => (b: NumberFact) =>
   a.value === b.value && a.unit === b.unit;
+/** Dizer "cerca de" de um número exato afirma menos; "mais de", não. */
+const sameHedge = (said: NumberFact) => (used: NumberFact) =>
+  said.hedge === used.hedge || (used.hedge === 'about' && !said.hedge);
 
 /**
  * Confere se a frase da IA só diz o que a pessoa disse. Devolve a primeira
@@ -128,10 +194,11 @@ export function findInvention(
   const checks: [GuardRule, () => boolean][] = [
     ['LENGTH', () => text.length > 2 * (source.original + answer).length + 60],
     ['NUMBER', () => hasNewNumber(facts, text)],
-    ['HEDGE', () => lostHedge(facts, text)],
+    ['HEDGE', () => changesHedge(facts, text)],
+    ['NUMBER', () => swapsNumbers(facts, text)],
     ['QUANTITY', () => hasVagueAmount(facts, text)],
     ['NAME', () => hasNewName(names, text, source)],
-    ['ROLE', () => raisesRole(source.original, answer, facts, text)],
+    ['ROLE', () => raisesRole(source, answer, facts, text)],
     ['RESULT', () => hasNewResult(facts, text)],
     ['PRAISE', () => hasPraise(facts, text)],
     ['MISSING', () => losesFact(source.original, text)],
@@ -145,15 +212,37 @@ function hasNewNumber(facts: string, text: string): boolean {
   return findNumbers(text).some((number) => !known.some(sameNumber(number)));
 }
 
-/** "Até 80%" não pode virar 80%. */
-function lostHedge(facts: string, text: string): boolean {
+/** "Até 80%" não vira 80%, e 40 não vira "mais de 40". */
+function changesHedge(facts: string, text: string): boolean {
   const known = findNumbers(facts);
-  return findNumbers(text)
-    .filter((number) => !number.hedged)
-    .some((number) => {
-      const same = known.filter(sameNumber(number));
-      return same.length > 0 && same.every(({ hedged }) => hedged);
-    });
+  return findNumbers(text).some((number) => {
+    const same = known.filter(sameNumber(number));
+    return same.length > 0 && !same.some((said) => sameHedge(said)(number));
+  });
+}
+
+/** "40 clientes em 3 lojas" vira "3 clientes em 40 lojas", ou "de 10 para 4", "de 4 para 10". */
+function swapsNumbers(facts: string, text: string): boolean {
+  const known = findNumbers(facts);
+  const isSwapped = findNumbers(text).some(({ value, unit, counts }) => {
+    if (!counts) return false;
+    const same = known.filter((said) => said.value === value);
+    return (
+      same.length > 0 &&
+      same.every((said) => said.counts && said.counts !== counts) &&
+      known.some(
+        (said) =>
+          said.unit === unit && said.counts === counts && said.value !== value,
+      )
+    );
+  });
+  const changes = findChanges(facts);
+  return (
+    isSwapped ||
+    findChanges(text).some(({ from, to }) =>
+      changes.some((said) => said.from === to && said.to === from),
+    )
+  );
 }
 
 function hasVagueAmount(facts: string, text: string): boolean {
@@ -162,7 +251,11 @@ function hasVagueAmount(facts: string, text: string): boolean {
   const numbers = findNumbers(facts);
   const isNew = (word: string) => hasRoot(words, word) && !hasRoot(known, word);
 
+  const simple = plain(facts);
   return (
+    [...plain(text).matchAll(RATE)].some(
+      ([, unit]) => !SAME_RATE[unit].test(simple),
+    ) ||
     VAGUE_AMOUNTS.some(
       ([word, same]) =>
         isNew(word) && !(same && numbers.some(sameNumber(same as NumberFact))),
@@ -184,18 +277,12 @@ function hasNewName(
 ): boolean {
   if (/@|https?:|www\.|\[/.test(text)) return true;
   if (namesNotIn(names, text).length) return true;
-  if (jobNamesNotIn(names, text, job).length) return true;
+  if (jobToolsNotIn(names, text, job).length) return true;
 
-  const simple = ` ${plainWords(text).join(' ')} `;
+  if (missingKeywords.some((word) => usesMissingKeyword(names, text, word)))
+    return true;
+
   const known = ` ${plainWords(names).join(' ')} `;
-  const usesKeyword = missingKeywords
-    .map((keyword) => ` ${plainWords(keyword).join(' ')} `)
-    .some(
-      (keyword) =>
-        keyword.trim() && simple.includes(keyword) && !known.includes(keyword),
-    );
-  if (usesKeyword) return true;
-
   return text.split(/(?<=[.!?:])\s+/).some((sentence) => {
     const [first] = plainWords(sentence);
     return first && !COMMON_START.test(first) && !known.includes(` ${first} `);
@@ -203,49 +290,102 @@ function hasNewName(
 }
 
 function raisesRole(
-  original: string,
+  { original, head = '' }: GuardSource,
   answer: string,
   facts: string,
   text: string,
 ): boolean {
+  const simple = plain(text);
   const words = plainWords(text);
   const known = plainWords(facts);
-  if (LEADERSHIP.some((lead) => hasRoot(words, lead) && !hasRoot(known, lead)))
+  const own = plainWords(plain(facts).replace(SOMEONE_ELSE, ' '));
+
+  const leads = plainWords(simple.replace(SOMEONE_ELSE, ' ')).some((word) =>
+    LEADS.test(word),
+  );
+  if (leads) {
+    if (!own.some((word) => LEADS.test(word))) return true;
+    // Cuidar do estoque não é comandar a equipe do estoque.
+    const isTeam = (list: string[]) =>
+      list.some((word) => /^(?:equipes?|times?|pessoas)$/.test(word));
+    if (isTeam(words) && !isTeam(known) && !/lider/.test(plain(facts)))
+      return true;
+  }
+  if (ROLES.some((role) => hasRoot(words, role) && !hasRoot(known, role)))
     return true;
-  if (
-    EXACT_LEADERSHIP.test(plain(text)) &&
-    !EXACT_LEADERSHIP.test(plain(facts))
-  )
-    return true;
+  if (changesJob(`${facts}\n${head}`, text)) return true;
+  if (hidesStartingJob(original, `${text}\n${head}`)) return true;
 
   // Se a pessoa contou o papel dela na resposta, vale o que ela contou.
   const told = plainWords(answer);
   if (
-    LEADERSHIP.concat('sozinh', 'fui', 'fiz').some((word) =>
-      hasRoot(told, word),
-    )
+    told.some((word) => LEADS.test(word)) ||
+    ROLES.concat('sozinh', 'fui', 'fiz').some((word) => hasRoot(told, word))
   )
     return false;
 
+  const helps = (list: string[]) =>
+    list.some(
+      (word) =>
+        HELP.some((other) => word.startsWith(other)) && !NOT_HELP.test(word),
+    );
   const before = plainWords(original);
-  const has = (roots: string[]) => roots.some((word) => hasRoot(words, word));
   const helped =
-    HELP.some((word) => hasRoot(before, word)) &&
+    (helps(before) || SUPPORT.test(plain(original))) &&
     !ATTENDED.test(plain(original));
-  if (helped && !has(HELP)) return true;
+  if (helped && !helps(words) && !/\bsuporte\b/.test(simple)) return true;
 
   const isWe = (word: string) => WE_DID.test(word) && !NOT_A_VERB.test(word);
-  return before.some(isWe) && !words.some(isWe) && !has([...HELP, ...TEAM]);
+  return (
+    before.some(isWe) &&
+    !words.some(isWe) &&
+    !helps(words) &&
+    !TEAM.some((word) => hasRoot(words, word))
+  );
 }
 
-function hasNewResult(facts: string, text: string): boolean {
+/** Desenvolvedor que vira engenheiro, estágio que some, "pleno" que aparece. */
+function changesJob(facts: string, text: string): boolean {
+  const simple = plain(text);
+  const said = plain(facts);
+  const known = plainWords(facts).map((word) => word.replace(/s$/, ''));
+  const isNewJob = [...simple.matchAll(/[a-z]+/g)].some(
+    ({ 0: word, index }) => {
+      const job = JOBS.find((names) => names.test(word));
+      return (
+        job &&
+        !known.some((other) => job.test(other)) &&
+        AS_JOB.test(simple.slice(0, index))
+      );
+    },
+  );
+  const level = simple.match(LEVEL)?.[1];
+  return (
+    isNewJob || (!!level && !new RegExp(`\\b${level.slice(0, -1)}`).test(said))
+  );
+}
+
+/** "Estagiei no TI" não pode virar só "Trabalhei no TI". */
+function hidesStartingJob(original: string, kept: string): boolean {
+  const simple = plain(original);
+  return [...simple.matchAll(STARTING)].some(
+    ({ 0: word, index }) =>
+      AS_JOB.test(simple.slice(0, index)) &&
+      !plain(kept).includes(word.slice(0, 6)),
+  );
+}
+
+/** Melhora, queda ou ganho que `facts` não conta. */
+export function hasNewResult(facts: string, text: string): boolean {
   const words = plainWords(text);
   const known = plainWords(facts);
   // "Passou de 3 dias para 1" já conta a redução, sem usar a palavra.
   const changes = findChanges(facts);
+  const goes = (way: 'down' | 'up') =>
+    changes.some(({ direction }) => direction === way);
   const isShown = (family: string[]) =>
-    (changes.includes('down') && family.join(' ') === DOWN) ||
-    (changes.includes('up') && family.join(' ') === UP);
+    (goes('down') && family.join(' ') === DOWN) ||
+    (goes('up') && family.join(' ') === UP);
 
   return RESULTS.some(
     (family) =>
@@ -272,7 +412,7 @@ function losesFact(original: string, text: string): boolean {
   const kept = findNumbers(text);
   return (
     findNumbers(original).some((number) => !kept.some(sameNumber(number))) ||
-    namesNotIn(text, original).length > 0
+    namesNotIn(text, original, { skipHeadings: true }).length > 0
   );
 }
 
