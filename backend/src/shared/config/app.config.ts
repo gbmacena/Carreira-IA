@@ -5,8 +5,9 @@ export const APP_CONFIG = {
   ALLOWED_MIME_TYPES: ['application/pdf'],
 
   JWT_ACCESS_EXPIRATION: '15m',
-  JWT_REFRESH_EXPIRATION: '7d',
-  JWT_REFRESH_EXPIRATION_DAYS: 7,
+  JWT_REFRESH_EXPIRATION_MS: 7 * 24 * 60 * 60 * 1000,
+  // Tempo em que o token já trocado ainda vale, para duas abas ao mesmo tempo.
+  REFRESH_REUSE_TOLERANCE_MS: 30_000,
 
   API_TIMEOUT: 30000,
 

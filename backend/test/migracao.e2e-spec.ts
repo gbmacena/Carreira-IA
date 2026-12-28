@@ -4,11 +4,12 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import { RescueService } from '../src/analysis/rescue.service';
-import { AuthService } from '../src/auth/auth.service';
+import { SessionService } from '../src/auth/session.service';
 import { requireTestDatabase, startApp, TestApp } from './helpers';
 
 const BACKEND = path.join(__dirname, '..');
-const NEW_MIGRATION = '20261227220000_add_resume_rewrite';
+/** As migrações desta data em diante são as novas. */
+const FIRST_NEW_MIGRATION = '20261227220000';
 const EMAIL = 'antiga@teste.local';
 
 /** Banco como estava no ar, com análises gravadas, recebendo a migração nova. */
@@ -43,13 +44,20 @@ describe('Migração em banco com dados antigos (e2e)', () => {
     const target = path.join(folder, 'prisma');
     cpSync(path.join(BACKEND, 'prisma'), target, {
       recursive: true,
-      filter: (source) => !source.includes(NEW_MIGRATION),
+      filter: (source) => {
+        const [date] = source.match(/\d{14}(?=_)/) ?? [''];
+        return date < FIRST_NEW_MIGRATION;
+      },
     });
     migrate();
 
     await prisma.$executeRawUnsafe(
       `INSERT INTO users (id, name, email, password, "updatedAt")
        VALUES ('u1', 'Pessoa Antiga', '${EMAIL}', 'x', now())`,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO refresh_tokens (id, token, "userId", "expiresAt")
+       VALUES ('r1', 'token-antigo', 'u1', now() + interval '7 days')`,
     );
     const pdf = path.join(folder, 'antigo.pdf');
     writeFileSync(pdf, '%PDF-1.4');
@@ -68,16 +76,12 @@ describe('Migração em banco com dados antigos (e2e)', () => {
        ) AS s(id, status, strengths, job)`,
     );
 
-    cpSync(
-      path.join(BACKEND, 'prisma/migrations', NEW_MIGRATION),
-      path.join(target, 'migrations', NEW_MIGRATION),
-      { recursive: true },
-    );
+    cpSync(path.join(BACKEND, 'prisma'), target, { recursive: true });
     migrate();
 
     process.env.PROCESS_QUEUE = 'false';
     t = await startApp({}, { keepData: true });
-    token = (await t.app.get(AuthService)['generateTokens']('u1')).accessToken;
+    token = (await t.app.get(SessionService).open('u1')).accessToken;
   });
   afterAll(async () => {
     delete process.env.PROCESS_QUEUE;
@@ -94,6 +98,12 @@ describe('Migração em banco com dados antigos (e2e)', () => {
       expect(body).toMatchObject({ id, resume: null, overallScore: 0 });
     },
   );
+
+  it('as sessões antigas acabam, e a conta continua', async () => {
+    const where = { userId: 'u1' };
+    expect(await t.prisma.refreshToken.count({ where })).toBe(1);
+    expect(await t.prisma.user.count({ where: { id: 'u1' } })).toBe(1);
+  });
 
   it('lista todas', async () => {
     const { body } = await t

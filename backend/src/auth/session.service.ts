@@ -1,0 +1,117 @@
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { APP_CONFIG } from '../shared/config/app.config';
+import { VALIDATION_ERRORS } from '../shared/config/constants.config';
+import { Logger } from '../shared/utils/logger.util';
+
+const USER_FIELDS = { id: true, name: true, email: true } as const;
+
+/**
+ * Cada login abre uma sessão. O token de renovação é trocado a cada uso, e os
+ * tokens da mesma sessão levam o mesmo `sessionId`.
+ */
+@Injectable()
+export class SessionService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  async open(userId: string, sessionId: string = randomUUID()) {
+    const accessToken = this.jwt.sign(
+      { sub: userId },
+      {
+        secret: process.env.JWT_SECRET,
+        expiresIn: APP_CONFIG.JWT_ACCESS_EXPIRATION,
+      },
+    );
+    const refreshToken = this.jwt.sign(
+      { sub: userId },
+      {
+        secret: process.env.JWT_REFRESH_SECRET,
+        expiresIn: APP_CONFIG.JWT_REFRESH_EXPIRATION_MS / 1000,
+        // Sem isto, dois tokens do mesmo segundo saem iguais, e o banco recusa.
+        jwtid: randomUUID(),
+      },
+    );
+    await this.prisma.refreshToken.create({
+      data: {
+        token: refreshToken,
+        userId,
+        sessionId,
+        expiresAt: new Date(Date.now() + APP_CONFIG.JWT_REFRESH_EXPIRATION_MS),
+      },
+    });
+    return { accessToken, refreshToken };
+  }
+
+  async renew(token: string | undefined) {
+    const current = await this.find(token);
+    const { id, userId, sessionId, user } = current;
+
+    // Só o primeiro uso marca a hora da troca.
+    await this.prisma.refreshToken.updateMany({
+      where: { id, replacedAt: null },
+      data: { replacedAt: new Date() },
+    });
+    const tokens = await this.open(userId, sessionId);
+    return { user, ...tokens };
+  }
+
+  /** Encerra a sessão inteira: outra aba pode ter um token mais novo. */
+  async close(token: string | undefined): Promise<void> {
+    if (!token) return;
+    const record = await this.prisma.refreshToken.findUnique({
+      where: { token },
+    });
+    if (record) await this.closeSession(record.sessionId);
+  }
+
+  async removeExpired(): Promise<void> {
+    await this.prisma.refreshToken.deleteMany({
+      where: { expiresAt: { lt: new Date() } },
+    });
+  }
+
+  private async find(token: string | undefined) {
+    if (!token || !this.isSigned(token)) throw this.invalid();
+
+    const record = await this.prisma.refreshToken.findUnique({
+      where: { token },
+      include: { user: { select: USER_FIELDS } },
+    });
+    if (!record || record.expiresAt < new Date()) throw this.invalid();
+
+    // Duas abas renovam ao mesmo tempo com o mesmo token, e isso é normal.
+    // Bem depois da troca, o token só volta se foi copiado ou se a resposta
+    // se perdeu. Nos dois casos a pessoa entra de novo.
+    const tooLate = Date.now() - APP_CONFIG.REFRESH_REUSE_TOLERANCE_MS;
+    if (record.replacedAt && record.replacedAt.getTime() < tooLate) {
+      Logger.warn('SessionService', 'Token já trocado voltou a ser usado', {
+        userId: record.userId,
+      });
+      await this.closeSession(record.sessionId);
+      throw this.invalid();
+    }
+    return record;
+  }
+
+  private isSigned(token: string): boolean {
+    try {
+      this.jwt.verify(token, { secret: process.env.JWT_REFRESH_SECRET });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private closeSession(sessionId: string) {
+    return this.prisma.refreshToken.deleteMany({ where: { sessionId } });
+  }
+
+  private invalid() {
+    return new UnauthorizedException(VALIDATION_ERRORS.INVALID_TOKEN);
+  }
+}

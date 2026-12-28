@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { SessionService } from '../auth/session.service';
 import { aiLimits, AiStep } from '../limits/ai-limits.config';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -28,11 +29,13 @@ export class RescueService {
     private readonly analyses: AnalysisService,
     private readonly rewriteJob: RewriteJob,
     private readonly queue: AnalysisQueue,
+    private readonly sessions: SessionService,
   ) {}
 
   async run(): Promise<void> {
     await this.rescueAnalyses();
     await this.rescueResumes();
+    await this.sessions.removeExpired();
   }
 
   private async rescueAnalyses(): Promise<void> {

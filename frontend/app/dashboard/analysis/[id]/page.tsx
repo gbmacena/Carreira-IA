@@ -17,11 +17,20 @@ import {
 import { ATSScore } from "@/components/Analysis/ATSScore";
 import { DetailedScores } from "@/components/Analysis/DetailedScores";
 import { ToggleDetailsButton } from "@/components/Analysis/ToggleDetailsButton";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import { DetailedAnalysis } from "@/components/Analysis/DetailedAnalysis";
 import { NewResume } from "@/components/Resume/NewResume";
 import { LevelDiscrepancyAlert } from "@/components/Analysis/LevelDiscrepancyAlert";
 
 export default function AnalysisDetailPage() {
+  return (
+    <ProtectedRoute>
+      <AnalysisDetail />
+    </ProtectedRoute>
+  );
+}
+
+function AnalysisDetail() {
   const params = useParams();
   const {
     analysis,

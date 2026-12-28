@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { Analysis } from "@/types";
-import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { pollingInterval, usePolling } from "./usePolling";
 
@@ -9,7 +8,6 @@ export function useAnalysis() {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
-  const { logout } = useAuth();
 
   const loadHistory = useCallback(async () => {
     try {
@@ -18,15 +16,12 @@ export function useAnalysis() {
       setAnalyses(response.data);
       setLoaded(true);
       setError(false);
-    } catch (err: any) {
-      if (err.response?.status === 401) {
-        logout();
-      }
+    } catch {
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, [logout]);
+  }, []);
 
   const deleteAnalysis = async (analysisId: string) => {
     try {

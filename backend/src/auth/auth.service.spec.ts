@@ -1,14 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { JwtService } from '@nestjs/jwt';
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as bcryptjs from 'bcryptjs';
+import { SessionService } from './session.service';
 
 describe('AuthService', () => {
   let service: AuthService;
   let prismaService: any;
-  let jwtService: jest.Mocked<JwtService>;
 
   beforeEach(async () => {
     const mockPrismaService = {
@@ -16,16 +15,13 @@ describe('AuthService', () => {
         findUnique: jest.fn(),
         create: jest.fn(),
       },
-      refreshToken: {
-        findUnique: jest.fn(),
-        create: jest.fn(),
-        deleteMany: jest.fn(),
-      },
     };
 
-    const mockJwtService = {
-      sign: jest.fn(),
-      verify: jest.fn(),
+    const sessions = {
+      open: jest.fn().mockResolvedValue({
+        accessToken: 'acesso',
+        refreshToken: 'renovação',
+      }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -36,15 +32,14 @@ describe('AuthService', () => {
           useValue: mockPrismaService,
         },
         {
-          provide: JwtService,
-          useValue: mockJwtService,
+          provide: SessionService,
+          useValue: sessions,
         },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
     prismaService = module.get(PrismaService);
-    jwtService = module.get(JwtService);
   });
 
   it('deve estar definido', () => {
@@ -62,7 +57,6 @@ describe('AuthService', () => {
         email: 'test@example.com',
         createdAt: new Date(),
       });
-      jwtService.sign.mockReturnValue('token');
 
       const result = await service.register(dto);
 
@@ -91,7 +85,6 @@ describe('AuthService', () => {
       };
       prismaService.user.findUnique.mockResolvedValue(user);
       jest.spyOn(bcryptjs, 'compare').mockImplementation(async () => true);
-      jwtService.sign.mockReturnValue('token');
 
       const result = await service.login(dto);
 
@@ -105,64 +98,6 @@ describe('AuthService', () => {
       prismaService.user.findUnique.mockResolvedValue(null);
 
       await expect(service.login(dto)).rejects.toThrow(UnauthorizedException);
-    });
-  });
-
-  describe('refreshToken', () => {
-    it('deve atualizar token', async () => {
-      const refreshToken = 'refresh';
-      jwtService.verify.mockReturnValue({ sub: '1' });
-      prismaService.refreshToken.findUnique.mockResolvedValue({
-        expiresAt: new Date(Date.now() + 10000),
-      } as any);
-      jwtService.sign.mockReturnValue('newToken');
-
-      const result = await service.refreshToken(refreshToken);
-
-      expect(result).toHaveProperty('accessToken');
-      expect(result).toHaveProperty('refreshToken');
-    });
-
-    it('deve gerar tokens diferentes em renovações no mesmo segundo', async () => {
-      const real = new JwtService();
-      jwtService.verify.mockReturnValue({ sub: '1' });
-      jwtService.sign.mockImplementation((payload: any, options) =>
-        real.sign(payload, { ...options, secret: 'teste' }),
-      );
-      prismaService.refreshToken.findUnique.mockResolvedValue({
-        expiresAt: new Date(Date.now() + 10000),
-      });
-
-      const [first, second] = await Promise.all([
-        service.refreshToken('refresh'),
-        service.refreshToken('refresh'),
-      ]);
-
-      expect(first.refreshToken).not.toBe(second.refreshToken);
-    });
-
-    it('deve lançar UnauthorizedException para token inválido', async () => {
-      jwtService.verify.mockImplementation(() => {
-        throw new Error();
-      });
-
-      await expect(service.refreshToken('invalid')).rejects.toThrow(
-        UnauthorizedException,
-      );
-    });
-  });
-
-  describe('logout', () => {
-    it('deve fazer logout do usuário', async () => {
-      prismaService.refreshToken.deleteMany.mockResolvedValue({
-        count: 1,
-      } as any);
-
-      await service.logout('token');
-
-      expect(prismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
-        where: { token: 'token' },
-      });
     });
   });
 });

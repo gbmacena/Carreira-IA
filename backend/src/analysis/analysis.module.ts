@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { LimitsModule } from '../limits/limits.module';
 import { ResumeModule } from '../resume/resume.module';
 import { AIService } from './ai.service';
@@ -22,6 +23,7 @@ import { SubmissionService } from './submission.service';
 @Module({
   imports: [
     BullModule.registerQueue({ name: ANALYSIS_QUEUE }),
+    AuthModule,
     LimitsModule,
     ResumeModule,
   ],

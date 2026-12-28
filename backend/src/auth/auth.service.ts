@@ -3,22 +3,20 @@ import {
   UnauthorizedException,
   ConflictException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { APP_CONFIG } from '../shared/config/app.config';
 import { Logger } from '../shared/utils/logger.util';
 import { VALIDATION_ERRORS } from '../shared/config/constants.config';
 import { LOGGING_MESSAGES } from '../shared/config/logging.messages';
+import { SessionService } from './session.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
-    private jwtService: JwtService,
+    private sessions: SessionService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -30,7 +28,7 @@ export class AuthService {
 
       const hashedPassword = await this.hashPassword(dto.password);
       const user = await this.createUser(dto.name, dto.email, hashedPassword);
-      const tokens = await this.generateTokens(user.id);
+      const tokens = await this.sessions.open(user.id);
 
       Logger.info('AuthService', LOGGING_MESSAGES.AUTH_REGISTRATION_SUCCESS, {
         userId: user.id,
@@ -56,7 +54,7 @@ export class AuthService {
   async login(dto: LoginDto) {
     try {
       const user = await this.validateUserCredentials(dto.email, dto.password);
-      const tokens = await this.generateTokens(user.id);
+      const tokens = await this.sessions.open(user.id);
 
       Logger.info('AuthService', LOGGING_MESSAGES.AUTH_LOGIN_SUCCESS, {
         userId: user.id,
@@ -69,40 +67,6 @@ export class AuthService {
     } catch (error) {
       Logger.error('AuthService', LOGGING_MESSAGES.AUTH_ERROR_LOGIN, error);
       throw error;
-    }
-  }
-
-  async refreshToken(refreshToken: string) {
-    try {
-      const payload = this.jwtService.verify(refreshToken, {
-        secret: process.env.JWT_REFRESH_SECRET,
-      });
-
-      const tokenRecord = await this.findRefreshToken(refreshToken);
-      if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
-        throw new UnauthorizedException(VALIDATION_ERRORS.INVALID_TOKEN);
-      }
-
-      const tokens = await this.generateTokens(payload.sub);
-      Logger.info('AuthService', LOGGING_MESSAGES.AUTH_TOKEN_REFRESHED, {
-        userId: payload.sub,
-      });
-
-      return tokens;
-    } catch (error) {
-      Logger.error('AuthService', LOGGING_MESSAGES.AUTH_ERROR_REFRESH, error);
-      throw new UnauthorizedException(VALIDATION_ERRORS.INVALID_TOKEN);
-    }
-  }
-
-  async logout(refreshToken: string) {
-    try {
-      await this.prisma.refreshToken.deleteMany({
-        where: { token: refreshToken },
-      });
-      Logger.info('AuthService', LOGGING_MESSAGES.AUTH_LOGOUT_SUCCESS);
-    } catch (error) {
-      Logger.error('AuthService', LOGGING_MESSAGES.AUTH_ERROR_LOGOUT, error);
     }
   }
 
@@ -155,51 +119,6 @@ export class AuthService {
       name: user.name,
       email: user.email,
       createdAt: user.createdAt,
-    };
-  }
-
-  private async findRefreshToken(refreshToken: string) {
-    return this.prisma.refreshToken.findUnique({
-      where: { token: refreshToken },
-      include: { user: true },
-    });
-  }
-
-  private async generateTokens(userId: string) {
-    const accessToken = this.jwtService.sign(
-      { sub: userId },
-      {
-        secret: process.env.JWT_SECRET,
-        expiresIn: APP_CONFIG.JWT_ACCESS_EXPIRATION,
-      },
-    );
-
-    const refreshToken = this.jwtService.sign(
-      { sub: userId },
-      {
-        secret: process.env.JWT_REFRESH_SECRET,
-        expiresIn: APP_CONFIG.JWT_REFRESH_EXPIRATION,
-        // Sem isto, dois tokens do mesmo segundo saem iguais, e o banco recusa.
-        jwtid: randomUUID(),
-      },
-    );
-
-    const expiresAt = new Date();
-    expiresAt.setDate(
-      expiresAt.getDate() + APP_CONFIG.JWT_REFRESH_EXPIRATION_DAYS,
-    );
-
-    await this.prisma.refreshToken.create({
-      data: {
-        token: refreshToken,
-        userId,
-        expiresAt,
-      },
-    });
-
-    return {
-      accessToken,
-      refreshToken,
     };
   }
 }
