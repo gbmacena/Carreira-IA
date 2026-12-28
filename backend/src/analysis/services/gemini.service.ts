@@ -85,7 +85,11 @@ export class GeminiService {
     const code = error?.error?.error?.code ?? error?.error?.code;
 
     if (BLOCKED_CODES.includes(code)) return 'blocked';
-    if (status === 429) return code === 'quota_exceeded' ? 'quota' : 'busy';
+    if (status === 429) {
+      // O limite do dia também chega como "rate limit"; só o texto diz qual é.
+      const isDaily = /per day/i.test(error?.message ?? '');
+      return code === 'quota_exceeded' || isDaily ? 'quota' : 'busy';
+    }
     if (status === 404) return 'missing';
     if (
       status === 401 ||

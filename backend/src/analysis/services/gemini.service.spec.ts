@@ -58,6 +58,16 @@ describe('GeminiService', () => {
   it.each([
     [apiError(503, 'service_unavailable'), 'busy', 'Erro de conexão'],
     [apiError(429, 'rate_limit_exceeded'), 'busy', 'Erro de conexão'],
+    [
+      Object.assign(
+        new Error(
+          'Rate limit exceeded for model gemini-3.8-flash (limit: 20 requests per day on Free Tier).',
+        ),
+        { status: 429 },
+      ),
+      'quota',
+      'Limite de análises',
+    ],
     [apiError(429, 'quota_exceeded'), 'quota', 'Limite de análises'],
     [apiError(404, 'not_found'), 'missing', 'Erro de conexão'],
     [apiError(401, 'authentication'), 'auth', 'Erro de autenticação'],
