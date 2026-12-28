@@ -50,7 +50,7 @@ export class AiRunnerService {
       }
 
       try {
-        return await this.call(task, model, isLast);
+        return await this.call(task, model);
       } catch (error) {
         if (!(error instanceof AiError) || error.permanent) throw error;
 
@@ -94,11 +94,7 @@ export class AiRunnerService {
     }
   }
 
-  private async call<T>(
-    task: AiTask<T>,
-    model: string,
-    isLast: boolean,
-  ): Promise<T> {
+  private async call<T>(task: AiTask<T>, model: string): Promise<T> {
     const start = Date.now();
     let answer: GeminiAnswer = null;
     let outcome = 'ok';
@@ -107,9 +103,9 @@ export class AiRunnerService {
         model,
         prompt: task.prompt,
         schema: task.schema,
-        timeoutMs: isLast
-          ? GEMINI_CONFIG.LAST_MODEL_TIMEOUT_MS
-          : GEMINI_CONFIG.TIMEOUT_MS,
+        timeoutMs:
+          aiLimits().models[model].timeoutMs ??
+          GEMINI_CONFIG.DEFAULT_TIMEOUT_MS,
       });
       if (!answer.complete) throw new AiError('invalid');
       return task.parse(answer.text);

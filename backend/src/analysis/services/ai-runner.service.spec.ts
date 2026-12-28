@@ -217,4 +217,25 @@ describe('AiRunnerService', () => {
     await run();
     expect(create.mock.calls[1][0].data).not.toHaveProperty('analysisId');
   });
+
+  it('cada modelo tem o seu tempo, e a reescrita começa pelo 3.6', async () => {
+    generate
+      .mockRejectedValueOnce(new AiError('busy'))
+      .mockResolvedValue(answer());
+    await runner.run({
+      step: 'rewrite',
+      analysisId: 'a1',
+      userId: 'u1',
+      promptVersion: 'v1',
+      prompt: 'prompt',
+      schema: {},
+      parse: (text) => text,
+    });
+    expect(
+      generate.mock.calls.map(([{ model, timeoutMs }]) => [model, timeoutMs]),
+    ).toEqual([
+      ['gemini-3.6-flash', 60_000],
+      ['gemini-3.5-flash-lite', 30_000],
+    ]);
+  });
 });

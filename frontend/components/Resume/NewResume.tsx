@@ -131,7 +131,7 @@ function Rewriting({ resume }: { resume: Resume }) {
         <p className="mt-4 max-w-[58ch]">
           {isWaiting
             ? "Seu currículo fica pronto mais tarde. Suas respostas estão salvas. Pode fechar esta página e voltar depois."
-            : "Pode levar alguns minutos. Esta página se atualiza sozinha, e você pode sair e voltar depois."}
+            : "Costuma levar até um minuto, e mais em horário cheio. Esta página se atualiza sozinha, e você pode sair e voltar depois."}
         </p>
       </div>
       {!isWaiting && <TracoLendo className="mt-9 w-full max-w-md" />}

@@ -12,6 +12,9 @@ import { RescueService } from './rescue.service';
 @Processor(ANALYSIS_QUEUE, {
   autorun: false,
   concurrency: 3,
+  // Uma tentativa leva até 160 s. Se o servidor engasgar e não renovar a trava a
+  // tempo, outro worker não repete a chamada.
+  lockDuration: 3 * 60_000,
   settings: {
     backoffStrategy: (attempt: number) => aiLimits().retryDelaysMs[attempt - 1],
   },

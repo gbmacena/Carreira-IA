@@ -83,8 +83,8 @@ services:
     <<: *app
     command: ["node", "dist/src/worker.js"]
     environment: *env
-    # Tempo para terminar a chamada à IA em andamento.
-    stop_grace_period: 70s
+    # Pior caso de uma tentativa: 10 s por vaga + 60 s do 3.6 + 60 s por vaga + 30 s do Lite.
+    stop_grace_period: 170s
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -5,6 +5,8 @@ interface ModelLimits {
   perMinute: number;
   /** Para uma pessoa só não gastar o melhor modelo do dia. */
   perPersonPerDay?: number;
+  /** Quanto esperar pela resposta. Inclui o que o modelo pensa antes. */
+  timeoutMs?: number;
 }
 
 export interface AiLimits {
@@ -31,10 +33,31 @@ const MINUTE = 60_000;
 const DEFAULTS: AiLimits = {
   person: { callsPerDay: 6, callsPerResume: 2 },
   models: {
-    'gemini-3.8-flash': { perDay: 18, perMinute: 4, perPersonPerDay: 1 },
-    'gemini-3.6-flash': { perDay: 18, perMinute: 4 },
-    'gemini-3.5-flash-lite': { perDay: 450, perMinute: 12 },
-    'gemini-3.1-flash-lite': { perDay: 450, perMinute: 12 },
+    // Fora da lista padrão: não respondeu nenhuma de 14 chamadas. Volta pelo AI_LIMITS.
+    'gemini-3.8-flash': {
+      perDay: 18,
+      perMinute: 4,
+      perPersonPerDay: 1,
+      timeoutMs: MINUTE,
+    },
+    // Medido: 17, 37 e 52 segundos, e uma de quatro passou de 60.
+    'gemini-3.6-flash': {
+      perDay: 18,
+      perMinute: 4,
+      perPersonPerDay: 2,
+      timeoutMs: MINUTE,
+    },
+    // Medido: de 1 a 5 segundos.
+    'gemini-3.5-flash-lite': {
+      perDay: 450,
+      perMinute: 12,
+      timeoutMs: MINUTE / 2,
+    },
+    'gemini-3.1-flash-lite': {
+      perDay: 450,
+      perMinute: 12,
+      timeoutMs: MINUTE / 2,
+    },
   },
   steps: {
     // Para em menos da metade do lite: sempre sobra para as reescritas.
@@ -43,14 +66,15 @@ const DEFAULTS: AiLimits = {
       callsPerDay: 200,
     },
     rewrite: {
-      models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'],
+      models: ['gemini-3.6-flash', 'gemini-3.5-flash-lite'],
     },
   },
   // Espera por uma vaga no minuto; menos quando há outro modelo para usar.
   maxRateWaitMs: MINUTE,
   maxRateWaitWithNextMs: MINUTE / 6,
   // Modelo que não respondeu descansa, para as próximas pessoas não esperarem.
-  pauseAfterBusyMs: 10 * MINUTE,
+  // Curto, porque o 3.6 falha às vezes e a reserva escreve pior.
+  pauseAfterBusyMs: 2 * MINUTE,
   // Espera pela cota do dia antes de desistir.
   maxQuotaWaitMs: 48 * 60 * MINUTE,
   // Folga depois da virada do dia do Google.
